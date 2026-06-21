@@ -3,18 +3,17 @@ let benchmarkData = [];
 async function loadModels() {
     const indexRes = await fetch('data/models/index.json');
     const modelIndex = await indexRes.json();
-    const results = await Promise.all(modelIndex.map(async ({ id }) => {
-        const res = await fetch(`data/models/${id}.json`);
-        if (!res.ok) {
-            console.warn(`Skipping model ${id}: ${res.status}`);
-            return null;
-        }
+
+    // Try to load detailed JSON for each model; fall back to index entry
+    const results = await Promise.all(modelIndex.map(async (entry) => {
         try {
-            return await res.json();
-        } catch (error) {
-            console.warn(`Skipping model ${id}: invalid JSON`, error);
-            return null;
-        }
+            const res = await fetch(`data/models/${entry.id}.json`);
+            if (res.ok) {
+                const detail = await res.json();
+                return { ...entry, ...detail };
+            }
+        } catch (_) {}
+        return entry;
     }));
     const models = results.filter(Boolean);
 
@@ -80,8 +79,8 @@ function escapeHtml(text) {
 }
 
 function createScatterPlotSvg({ title, subtitle, xKey, xLabel, formatX }) {
-    const width = 560;
-    const height = 320;
+    const width = 1100;
+    const height = 500;
     const margin = { top: 26, right: 28, bottom: 54, left: 58 };
     const innerWidth = width - margin.left - margin.right;
     const innerHeight = height - margin.top - margin.bottom;
@@ -146,7 +145,7 @@ function createScatterPlotSvg({ title, subtitle, xKey, xLabel, formatX }) {
         const cx = scaleX(point.x);
         const cy = scaleY(point.y);
         const color = getPointColor(point.rank);
-        const iconHref = point.icon_name ? `assets/${point.icon_name}.svg` : '';
+        const iconHref = point.icon_name ? `assets/${point.icon_name}${point.icon_name.includes('.') ? '' : '.svg'}` : '';
         return `
             <g class="scatter-point" data-model-id="${escapeHtml(point.id)}">
                 <title>${escapeHtml(point.name)}: ${point.y.toFixed(2)}% pass rate, ${formatX(point.x)}</title>
@@ -191,8 +190,9 @@ function renderLeaderboard() {
                         <th>Model</th>
                         <th>Agent</th>
                         <th>Score</th>
-                        <th>Time / Task</th>
-                        <th>Price / Task</th>
+                        <th>Steps</th>
+                        <th>Tokens (In/Out)</th>
+                        <th>Cost ($)</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -203,17 +203,16 @@ function renderLeaderboard() {
                             </td>
                             <td>
                                 <div class="leaderboard-model-cell">
-                                    ${model.icon_name ? `<img src="assets/${model.icon_name}.svg" alt="" class="leaderboard-model-icon" />` : ''}
+                                    ${model.icon_name ? `<img src="assets/${model.icon_name}${model.icon_name.includes('.') ? '' : '.svg'}" alt="" class="leaderboard-model-icon" />` : ''}
                                     <div class="leaderboard-model-copy">
                                         <div class="leaderboard-model-name">
                                             <span>${model.name}</span>
-                                            <a href="details/index.html?id=${model.id}" class="leaderboard-detail-link">details</a>
                                         </div>
                                         <div class="leaderboard-model-org">${model.org}</div>
                                     </div>
                                 </div>
                             </td>
-                            <td class="leaderboard-agent">OpenClaw</td>
+                            <td class="leaderboard-agent">${model.framework || '-'}</td>
                             <td>
                                 <div class="leaderboard-score-cell">
                                     <div class="leaderboard-score-meta">
@@ -225,8 +224,9 @@ function renderLeaderboard() {
                                     </div>
                                 </div>
                             </td>
-                            <td class="leaderboard-params">${formatRuntimePerTask(model.runtimeSecondsAvg)}</td>
-                            <td class="leaderboard-date">${formatCostPerTask(model.costAvg)}</td>
+                            <td class="leaderboard-params">${model.steps || '-'}</td>
+                            <td class="leaderboard-params">${model.tokens || '-'}</td>
+                            <td class="leaderboard-date">${model.cost || '-'}</td>
                         </tr>
                     `).join('')}
                 </tbody>
@@ -234,35 +234,19 @@ function renderLeaderboard() {
         </div>
     `;
 
-    root.querySelectorAll('.leaderboard-row').forEach(row => {
-        row.addEventListener('click', () => {
-            const { modelId } = row.dataset;
-            if (!modelId) return;
-            window.location.href = `details/index.html?id=${modelId}`;
-        });
-    });
 }
 
 function renderScatterCharts() {
     const root = document.getElementById('scatter-root');
     if (!root) return;
 
-    root.innerHTML = [
-        createScatterPlotSvg({
-            title: 'Pass Rate vs. Cost',
-            subtitle: 'Lower cost per task with higher pass rate is better.',
-            xKey: 'costAvg',
-            xLabel: 'Price / Task (USD)',
-            formatX: value => `$${value.toFixed(3)}`
-        }),
-        createScatterPlotSvg({
-            title: 'Pass Rate vs. Speed',
-            subtitle: 'Lower time per task with higher pass rate is better.',
-            xKey: 'runtimeSecondsAvg',
-            xLabel: 'Time / Task (s)',
-            formatX: value => `${value.toFixed(1)}s`
-        })
-    ].join('');
+    root.innerHTML = createScatterPlotSvg({
+        title: 'Pass Rate vs. Cost',
+        subtitle: 'Lower cost per task with higher pass rate is better.',
+        xKey: 'costAvg',
+        xLabel: 'Cost / Task (USD)',
+        formatX: value => `$${value.toFixed(2)}`
+    });
 }
 
 document.addEventListener('DOMContentLoaded', async () => {

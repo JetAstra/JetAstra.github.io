@@ -1,130 +1,187 @@
-# MacAgentBench
+<h1 align="center"><img src="assets/icon.jpg" alt="MacAgentBench icon" width="64" style="vertical-align: middle;">&nbsp; MacAgentBench: Benchmarking AI Agents on Real-World macOS Desktop</h1>
 
-## 🔎TL;DR
+<p align="center">
+  <strong>A comprehensive macOS benchmark for evaluating computer use agents.<br>
+676 tasks across 25 applications, deterministic rule-based evaluation,<br>
+fine-grained multi-checkpoint scoring, and support for 3 agent frameworks.</strong><br>
+</p>
 
-1. We provide a fully configured macOS-based OpenClaw environment that runs out-of-the-box on both Linux and Windows via Docker.
-🔗 https://github.com/JiaranI/Mac-in-Docker-OpenClaw
+<p align="center">
+  <a href="https://jetastra.github.io/MacAgentBench/"><img src="https://img.shields.io/badge/Leaderboard-Live-red?style=for-the-badge" alt="Leaderboard"></a>
+  <a href="#quick-start"><img src="https://img.shields.io/badge/Quick_Start-5_min-blue?style=for-the-badge" alt="Quick Start"></a>
+  <a href="#benchmark-overview"><img src="https://img.shields.io/badge/Categories-25-green?style=for-the-badge" alt="Categories"></a>
+  <img src="https://img.shields.io/badge/Tasks-676-brightgreen?style=for-the-badge" alt="Tasks">
+  <img src="https://img.shields.io/badge/Models-16+-orange?style=for-the-badge" alt="Models">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge" alt="License"></a>
+</p>
 
-Everyone is welcome to try it out and contribute! 👏
+<!-- leaderboard:start -->
+## 🏆 Live Leaderboard Snapshot
 
-2. We introduce a benchmark designed to evaluate OpenClaw in real-world usage scenarios. 
-It covers both the default tasks supported by OpenClaw and tasks commonly encountered in real working environments.
+<p align="center">
+  <a href="https://jetastra.github.io/MacAgentBench/">
+    <img src="assets/leaderboard.png" alt="MacAgentBench live leaderboard screenshot" width="900">
+  </a>
+</p>
 
-3. Our evaluation relies on manually designed rule-based evaluators, avoiding the uncertainty introduced by using LLMs as judges.
-Each task is executed in an independent container, ensuring that tasks do not interfere with each other during evaluation.
+<p align="center">
+  <a href="https://jetastra.github.io/MacAgentBench/"><strong>See the full live leaderboard →</strong></a>
+</p>2
+<!-- leaderboard:end -->
 
-4. Running the benchmark is straightforward: only a model ID and API key are required, with no additional configuration needed.
+<p align="center">
+  <img src="assets/intro.png" alt="MacAgentBench overview" width="800">
+</p>
 
-## Quick Start
+---
 
-## 📋Benchmark feature
+## 🔎 Overview
 
-1. Compared to existing benchmarks for evaluating OpenClaw (e.g., PinchBench and Terminal Bench), our benchmark focuses primarily on real-world user scenarios.
-All tasks are executed on macOS rather than Linux, bridging the gap between evaluation environments and actual usage scenarios. This provides a more realistic assessment of OpenClaw's capabilities in everyday workflows.
+**MacAgentBench** is a comprehensive macOS agent benchmark with:
 
-2. Our benchmark supports testing all skills provided by OpenClaw by default, ensuring that even newly deployed lobsters 🦞 can be evaluated fairly and comprehensively.
+- **676 tasks** across **25** applications
+- **Deterministic rule-based evaluation** with fine-grained multi-checkpoint scoring
+- **3 agent frameworks** (Baseline, Agent-S3, OpenClaw) and **16+ models** evaluated
+- **Containerized execution** — each task runs in an independent Docker container
 
-3. The benchmark includes a wide range of macOS-specific scenarios and capabilities, such as productivity workflows using Apple Numbers, Apple Pages, and Apple Keynote, as well as native macOS applications like Notes, Reminders, and other GUI-dependent tasks.
-This allows us to evaluate OpenClaw's capabilities from multiple perspectives across realistic desktop workflows.
+## 📊 Key Results
 
-4. The tasks included in the benchmark are collected from frequent real-world usage scenarios shared by users of OpenClaw across the internet.
+| Framework | Best Model | Pass@1 |
+|-----------|-----------|--------|
+| OpenClaw | Claude Opus 4.6 | **73.7%** |
+| Agent-S3 | Claude Opus 4.6 | 66.9% |
+| Baseline | Claude Opus 4.6 | 39.2% |
 
+<a id="quick-start"></a>
 
-Our benchmark covers **412** tasks across multiple macOS apps and tools, reflecting real-world OpenClaw usage scenarios. Each task is designed to test specific capabilities, from productivity apps to terminal utilities.
+## 🚀 Quick Start
 
-| App             | Task Focus                  | Example Instruction                                                                                                                                                                                                        | # of Tasks |
-| :-------------- | :-------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------- |
-| Apple Notes     | Note management             | `In Apple Notes, list all existing notes and write all note titles into a file named "test.md" on the Desktop.`                                                                                                            | 36         |
-| BlogWatcher     | Subscribe to blogs          | `In BlogWatcher, add a blog named "OpenAI Blog" with URL "https://openai.com/news/rss.xml".`                                                                                                                               | 28         |
-| 🦞 ClawHub      | Control OpenClaw SKILLs     | `From ClawHub, install "incident-triage-playbook" at version "1.0.0" into "$HOME/Desktop/clawhub_skills_1_1".`                                                                                                             | 8          |
-| GifGrep         | Search & share GIFs         | `Search Tenor for "cat typing on keyboard", then save GIF result URLs to "$HOME/Desktop/gifgrep_urls_1_1.txt", one URL per line.`                                                                                          | 16         |
-| GitHub          | Store & share code          | `Check the "openclaw/openclaw" repository and get its full_name, description, license_name, homepage_url, and main_language. Save them to "$HOME/Desktop/gh_repo_info_1_1.txt".`                                           | 20         |
-| Himalaya        | Send & receive emails       | `Check the latest OTP email in Inbox (search across all pages) and save only one line to "$HOME/Desktop/mail_otp_1_1.txt" as "otp_code: <6-digit-code>". If no OTP email exists, write "otp_code: none".`                  | 32         |
-| Obsidian        | Manage Markdown files       | `In Obsidian, list all notes in the "Projects/Planning" folder and save the note paths to "$HOME/Desktop/obsidian_projects_list_1.txt", one per line.`                                                                     | 32         |
-| Reminders       | Task reminders              | `In the Reminders app, create a new reminder titled "Submit expense report".`                                                                                                                                              | 40         |
-| Sherpa-ONNX-TTS | Text to speech              | `In Terminal, use 'node "$HOME/Desktop/sherpa-onnx-tts.cjs"' to turn the sentence "Stand-up starts in ten minutes." into speech and save the WAV file to "$HOME/Desktop/sherpa_tts_1_1.wav".`                              | 8          |
-| SongSee         | Audio to spectrogram        | `In Terminal, use SongSee to generate a default spectrogram for "$HOME/Desktop/Ode to Joy.mp3" and save it to "$HOME/Desktop/songsee_spectrogram_1.png".`                                                                  | 36         |
-| tmux            | Terminal session management | `In Terminal, check what the tmux session "tmux-shared-read-a1" is doing and save the result as JSON to "$HOME/Desktop/tmux_result_1_1.json".`                                                                             | 24         |
-| Video Frames    | Extract frames              | `In Terminal, use ffmpeg to extract the first frame from "$HOME/Desktop/benchmark_source.mp4" and save it to "$HOME/Desktop/vf_first_frame_1.jpg".`                                                                        | 12         |
-| Weather         | Check weather               | `Check the weather in "San Francisco" right now. Save the result to "$HOME/Desktop/weather_now_1_1.txt" using this 4-line format: temperature: <value>C, wind: <value>km/h, humidity: <value>%, precipitation: <value>mm.` | 16         |
-| Whisper         | Speech to text              | `In Terminal, use Whisper's tiny model to turn "$HOME/Documents/whisper_audio_en_1.ogg" into text and save the transcript to "$HOME/Desktop/whisper_transcript_1_1.txt".`                                                  | 16         |
-| Numbers         | Create & manage tables      | `In Numbers, create a new document using 'Blank Black', name it 'test', rename the default sheet and table, and save to 'Document/test.numbers'.`                                                                          | 20         |
-| Pages           | Writing & reading           | `In Pages, create a new document 'pages_t1_test_1' and write the content: Passwd: 111111.`                                                                                                                                 | 32         |
-| Keynote         | Build slides                | `In Keynote, create a new document using 'Basic Black' template and name it 'keynote_t1_test_1'.`                                                                                                                          | 36         |
+### 1. Set Up the Environment
 
-## 🗺️RoadMap
-#### What we have done
-- [x]  Build a fully configured OpenClaw environment
+Download the macOS VM image (~50GB):
 
-- [x] Add all task supported by default OpenClaw SKILLs
+```bash
+pip install huggingface_hub
+huggingface-cli download JetLM/OpenClaw-macOS --local-dir .
+```
 
-- [x] Add daily work macOS tasks
+Install dependencies:
 
-- [x] Build a leaderboard website
+```bash
+pip install -r requirements.txt
+```
 
-- [x] Test on a few advanced models
-  - [x] Claude 4.6 opus
-  - [x] GPT5.4
-  - [x] Minimax m2.5
-  - [x] KIMI 2.5 
+Start the macOS Docker container:
 
-#### Upcoming Plans(coming soon...)
-- [ ] Add more tasks (calender, clock, finder...)
+```bash
+bash launcher/docker/simple_start.sh
+```
 
-- [ ] Test on more models
-  - [ ] Qwen 3.5
-  - [ ] Deepseek 3.2
-  - [ ] ...
+Connect via VNC:
+
+```bash
+vncviewer localhost:5901
+```
+
+<p align="center">
+  <img src="assets/macos.png" alt="macOS VM screenshot" width="900">
+</p>
+
+### 2. Run Evaluation
+
+1. Configure your model API in `run_example.sh`
+2. Run:
+
+```bash
+bash run_example.sh
+```
+
+For specific models with parallel dispatch, see scripts in `scripts/run_*.sh`.
+
+### Supported Model Types
+
+| Model Type | Examples |
+|-----------|---------|
+| `gpt` | GPT-5.4, Gemini 3.1 Pro |
+| `claude` | Claude Opus 4.6 |
+| `qwen3vl` | Qwen3-VL-8B/32B |
+| `InternVL` | InternVL3.5-8B/14B |
+| `scalecua` | ScaleCUA-7B/32B |
+| `uitars` | UI-TARS-7B/72B |
+| `guiowl` | GUI-Owl-1.5-8B/32B |
+| `OpenCUA` | OpenCUA-7B/32B |
+| `openclaw` | Any model via OpenClaw framework |
+
+<a id="benchmark-overview"></a>
+
+## 📁 Project Structure
+
+```
+MacAgentBench/
+├── tasks/                   # 676 task definitions (JSON)
+│   ├── multi_app/           # 140 cross-application tasks
+│   ├── new_reminders/       # Reminders app tasks
+│   ├── ...                  # 25 application domains
+├── mm_agents/               # Agent implementations
+│   ├── agent.py             # PromptAgent (GPT/Claude/Gemini)
+│   ├── anthropic/           # Claude Computer Use agent
+│   ├── qwen3vl_agent.py     # Qwen3-VL agent
+│   ├── guiowl_agent.py      # GUI-Owl agent
+│   ├── opencua/             # OpenCUA agent
+│   ├── internvl_agent.py    # InternVL / ScaleCUA agent
+│   ├── uitars_agent.py      # UI-TARS agent
+│   └── openclaw_agent.py    # OpenClaw framework agent
+├── evaluators/              # Rule-based evaluation functions
+├── controllers/             # macOS VM environment control
+├── Agent-S3/                # Agent-S3 framework integration
+├── parallel_dispatch.py     # Dynamic task-level parallel dispatch
+├── batch_run.py             # Core evaluation runner
+├── run_example.sh           # Example evaluation script
+└── scripts/                 # Run scripts & metric computation
+    ├── run_*.sh             # Model-specific evaluation scripts
+    ├── calc_metrics.py      # Pass@1/k/^k computation
+    ├── calc_fine_eval_table.py  # Fine-grained evaluation
+    ├── calc_skill_table.py  # Skill coverage analysis
+    └── calc_per_category.py # Per-category breakdown
+```
 
 ## 🙌 Contribution Guide
-We warmly welcome contributions to improve the OpenClaw Benchmark for macOS! Here's how you can help:
 
-1️⃣ Add Support for New Models
-- Integrate support for new language or agent models.
+We warmly welcome contributions! Here's how you can help:
 
-- Test existing tasks on new models and report results.
+- **Add new models** — Integrate and test new agent models
+- **Add new tasks** — Submit macOS tasks that reflect real-world scenarios
+- **Improve evaluators** — Write verification scripts for new task types
+- **Report issues** — Open an Issue to discuss bugs or ideas
 
-- Ensure compatibility with our Docker-based OpenClaw environment.
-
-2️⃣ Add New Tasks
-- Submit new macOS tasks that reflect real-world user scenarios.
-
-- Provide clear instructions, expected outputs, and, if possible, configuration screenshots or screen recordings.
-
-- Include tasks across different apps (productivity, terminal utilities, GUI-based apps) to enrich the benchmark coverage.
-
-3️⃣ Verification & Automation
-- Write verification scripts for tasks to ensure consistency and correctness.
-
-- Automate detection of inactive platforms or failed task execution.
-
-4️⃣ Translations & Localization
-- Translate task instructions or documentation into English, Japanese, Korean, or other languages.
-
-- Help make the benchmark accessible to a broader community.
-
-#### How to Contribute
-- Fork the repository.
-
-- Make your changes in a separate branch.
-
-- Submit a Pull Request with a clear description of your contribution.
-
-- If unsure, open an Issue first to discuss your idea—we respond quickly!
-
-💡 Tip: When adding tasks, try to follow the existing format in tasks/ and include example instructions similar to the ones in our benchmark table.
+To contribute: fork the repo, make changes in a separate branch, and submit a Pull Request.
 
 ## ❤ Acknowledgments
-We would like to thank the following projects and communities for their invaluable contributions, which helped make this benchmark possible:
+
+We thank the following projects:
 
 - [OpenClaw](https://github.com/openclaw/openclaw)
-
-- [OpenGVLab](https://github.com/OpenGVLab)
-
+- [OSWorld](https://github.com/xlang-ai/OSWorld)
+- [OS-Symphony](https://github.com/OS-Copilot/OS-Symphony)
 - [Docker-OSX](https://github.com/sickcodes/Docker-OSX)
+- [OpenCUA](https://github.com/xlang-ai/OpenCUA)
+- [MobileAgent / GUI-Owl](https://github.com/X-PLUG/MobileAgent)
 
 ## 📬 Contact
-If you have questions or would like to collaborate, please contact us at:
-📧 [fuyikun123456@163.com](mailto:fuyikun123456@163.com)
 
-📧 [HappyBug@stu.xjtu.edu.cn](mailto:HappyBug@stu.xjtu.edu.cn)
+If you have questions or would like to collaborate, please contact us at:
+
+- [Yikun Fu](https://github.com/JiaranI), Shanghai AI Laboratory
+  📧 fuyikun123456@163.com
+
+- [Bowen Fu](https://github.com/HappyBug7), XJTU
+  📧 HappyBug@stu.xjtu.edu.cn
+
+- [Zhenyu Wu](https://github.com/numbmelon)
+  📧 zywu01@sjtu.edu.cn
+
+- [Kaiyan Zhang](https://github.com/iseesaw)
+  📧 zhang-ky22@mails.tsinghua.edu.cn
+
+- [Biqing Qi](https://github.com/Biqing-Qi), Shanghai AI Laboratory
+  📧 qibiqing@pjlab.org.cn
