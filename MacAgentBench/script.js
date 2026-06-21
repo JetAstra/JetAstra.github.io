@@ -148,10 +148,10 @@ function createScatterPlotSvg({ title, subtitle, xKey, xLabel, formatX }) {
         const iconHref = point.icon_name ? `assets/${point.icon_name}${point.icon_name.includes('.') ? '' : '.svg'}` : '';
         return `
             <g class="scatter-point" data-model-id="${escapeHtml(point.id)}">
-                <title>${escapeHtml(point.name)}: ${point.y.toFixed(2)}% pass rate, ${formatX(point.x)}</title>
+                <title>${escapeHtml(point.name)}${point.framework ? ` (${point.framework})` : ''}: ${point.y.toFixed(2)}% pass rate, ${formatX(point.x)}</title>
                 <circle cx="${cx}" cy="${cy}" r="13" fill="${color}" fill-opacity="0.14" stroke="${color}" stroke-width="1.5"></circle>
                 ${iconHref ? `<image href="${iconHref}" x="${cx - 8}" y="${cy - 8}" width="16" height="16"></image>` : `<circle cx="${cx}" cy="${cy}" r="5" fill="${color}"></circle>`}
-                <text x="${cx + 14}" y="${cy + 4}" class="scatter-point-label">${escapeHtml(point.name)}</text>
+                <text x="${cx + 14}" y="${cy + 4}" class="scatter-point-label">${escapeHtml(point.name)}${point.framework ? ` (${point.framework})` : ''}</text>
             </g>
         `;
     }).join('');
