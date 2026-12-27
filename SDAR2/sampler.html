@@ -1628,6 +1628,7 @@
         narrow.addEventListener('change', arrangePanels);
         new IntersectionObserver(([entry]) => {
           visible = entry.isIntersecting;
+          syncFrames();
         }).observe(svg);
       }
       let speed = 1.0;
@@ -1641,6 +1642,7 @@
       const iconPlay = el('icon-play');
 
       function syncPlayUi() {
+        syncFrames();
         iconPause.style.display = playing ? 'block' : 'none';
         iconPlay.style.display = playing ? 'none' : 'block';
       }
@@ -1652,18 +1654,18 @@
         renderContinuous(currentMs);
       }
 
-      function frame(ts) {
-        if (playing && visible && !document.hidden) {
-          if (lastTs !== null) {
-            const dt = Math.min(50, ts - lastTs) * speed;
-            setTime(currentMs + dt);
-          }
-          lastTs = ts;
-        } else {
-          lastTs = null;
-        }
-        requestAnimationFrame(frame);
+      let frameId = 0;
+      function syncFrames() {
+        cancelAnimationFrame(frameId);
+        lastTs = null;
+        if (playing && visible && !document.hidden) frameId = requestAnimationFrame(frame);
       }
+      function frame(ts) {
+        if (lastTs !== null) setTime(currentMs + Math.min(50, ts - lastTs) * speed);
+        lastTs = ts;
+        frameId = requestAnimationFrame(frame);
+      }
+      document.addEventListener('visibilitychange', syncFrames);
 
       btnPlay.addEventListener('click', () => {
         playing = !playing;
@@ -1747,7 +1749,6 @@
         syncPlayUi();
         setTime(0);
       }
-      requestAnimationFrame(frame);
     })();
   </script>
 </body>
