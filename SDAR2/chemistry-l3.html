@@ -1508,7 +1508,120 @@ select:focus-visible,
         .steps { margin-bottom: 6px; }
       }
     </style>
-  </head>
+    <style>
+.decode-block {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 7px;
+  padding: 7px 9px;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.decode-head, .decode-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.decode-head { color: var(--model-accent); font-weight: 600; }
+.decode-tag, .decode-meta { color: var(--ink-3); font-size: 11px; font-weight: 400; }
+.decode-track {
+  display: grid;
+  grid-template-columns: repeat(32, 1fr);
+  gap: 2px;
+  margin: 6px 0;
+}
+.decode-track i {
+  height: 8px;
+  border-radius: 1.5px;
+  background: var(--model-accent);
+  opacity: .14;
+}
+.decode-track .ready { opacity: .9; }
+.decode-track .fresh { background: #11a8ad; opacity: 1; }
+.decode-pane {
+  line-height: 17px;
+  min-height: 34px;
+  overflow-wrap: anywhere;
+}
+.decode-meta { margin-top: 3px; }
+</style>
+  <script>
+// Public illustrations only. The count follows the chart, while the animation
+// slows down an example window of 32 positions so the decoding modes are visible.
+const decodeExamples = {
+  guess: ['搭建候选过渡态的三维结构。', '调整反应中心的距离和取向。'],
+  opt: ['优化过渡态，跟踪关键键长。', '检查几何结构是否收敛。'],
+  freq: ['检查过渡态是否只有一个虚频。', '核对振动方向与反应坐标。'],
+  irc: ['从过渡态沿两个方向追踪路径。', '比对路径两端的分子结构。'],
+  disp: ['沿虚频振动方向移动原子。', '优化端点并检查连接关系。'],
+}
+
+function buildDecodeBlock(model, proposal) {
+  const parallel = model.key === 'sdar'
+  const speculative = model.key === 'dspark'
+  const mode = parallel ? '并行块扩散' : speculative ? '投机解码' : '自回归解码'
+  const panel = el('div', 'decode-block')
+  panel.setAttribute('role', 'group')
+  panel.setAttribute('aria-label', model.name + ' 实时生成示意')
+  const head = el('div', 'decode-head')
+  const tag = el('span', 'decode-tag')
+  head.append(el('span', '', mode), tag)
+  const track = el('div', 'decode-track')
+  track.setAttribute('aria-hidden', 'true')
+  const cells = Array.from({length: 32}, () => el('i'))
+  track.append(...cells)
+  const pane = el('div', 'decode-pane')
+  const meta = el('div', 'decode-meta')
+  const count = el('span')
+  count.title = '累计输出量根据下方曲线估算'
+  meta.append(el('span', '', '生成示意'), count)
+  panel.append(head, track, pane, meta)
+
+  // Spread each diffusion round across the block. The other two views
+  // advance in groups or one position at a time, respectively.
+  const order = cells.map((_, i) => parallel ? (i * 13 + 7) % 32 : i)
+  const curve = model.curve
+  let previous = ''
+  function render(wall, scene, step, clock) {
+    const finished = wall >= model.wall
+    const end = wall >= curve[curve.length - 1][0]
+    const cycle = clock * model.metrics.decode / 980
+    const phase = REDUCE_MOTION || end ? 32 : Math.min(32, Math.floor((cycle % 1) * 42))
+    const filled = speculative ? phase - phase % 4 : phase
+    const index = REDUCE_MOTION ? 0 : Math.floor(cycle) % 2
+    const key = [Math.floor(wall / 12), scene.type, step, index, filled, end, finished].join('-')
+    if (key === previous) return
+    previous = key
+    const next = after(curve, wall, point => point[0])
+    const [t0, n0] = curve[next - 1] || [0, 0]
+    const [t1, n1] = curve[next] || [t0, n0]
+    const total = t1 > t0 ? n0 + (n1 - n0) * (wall - t0) / (t1 - t0) : n0
+    count.textContent = (end ? '' : '≈ ') + fmtTok(total) + ' tokens'
+    tag.textContent = finished ? '回放结束' : end ? '输出完成' :
+      parallel ? 'Block · ' + filled + '/32' : filled + '/32'
+    cells.forEach((cell, i) => {
+      const age = filled - order[i]
+      const cls = age <= 0 ? '' : age <= 4 && filled < 32 ? 'fresh' : 'ready'
+      if (cell.className !== cls) cell.className = cls
+    })
+
+    const lines = scene.type === 'propose' ? proposal[step] : decodeExamples[scene.type]
+    const text = finished ? model.planning.barrierText : end ? '生成结束，等待验证结果。' :
+      lines?.[index] || scene.title
+    let output = text
+    if (filled < 32) {
+      output = parallel
+        ? Array.from(text, (ch, i) => order[i] < filled ? ch : '□').join('')
+        : text.slice(0, Math.floor(text.length * filled / 32)) + '▏'
+    }
+    if (pane.textContent !== output) pane.textContent = output
+  }
+  return {panel, render}
+}
+</script>
+</head>
 <body>
 
   <header class="topbar">
@@ -2981,6 +3094,7 @@ function modelDecodeTps(model, wall) {
 
 const state = {
   wall: 0,
+  decodeTime: 0,
   playing: true,
   speed: 180,
   showGuess: false,
@@ -3168,11 +3282,17 @@ function buildSpecimenBench() {
     viewRow.append(viewLabel, sideSwitch)
     workCurrent.append(workRow, viewRow)
 
-    workPanel.append(workCurrent)
+    const decode = buildDecodeBlock(model, [
+      ['定位烯胺与醛的反应中心。', '比较两种分子的接近方向。'],
+      ['查找不对称羟醛加成的机理。', '比较相关反应的质子转移路径。'],
+      ['检验碳碳成键与质子转移是否协同。', '比较可能的过渡态构型。'],
+    ])
+    workPanel.append(workCurrent, decode.panel)
     col.append(head, plate, workPanel)
     bench.append(col)
 
     const colState = {
+      decode,
       model,
       accent,
       isHero,
@@ -3264,6 +3384,7 @@ function renderColumnFeed(c, wall, scene) {
   const {model, workRow, stageLbl} = c
   const done = wall >= model.wall
   const step = after(model.proposalSteps, wall, t => t)
+  c.decode.render(wall, scene, step, state.decodeTime)
   const label = scene.type === 'propose' ? ['比对结构', '查阅文献', '提出假设'][step] : scene.title
   const badge = done ? (isPassed(model) ? '已确证' : '未通过') : scene.type === 'propose' ? '机理构思' : '计算验证'
   const stamp = fmtMMSS(wall)
@@ -3552,6 +3673,7 @@ function buildSummaryTable() {
 
 function scrubTo(wall) {
   state.wall = clamp(wall, 0, MAX_WALL)
+  state.decodeTime = state.wall / 180
   state.playing = false
   updatePlayIcon()
   renderAll(performance.now(), true)
@@ -3781,6 +3903,8 @@ function tick(now) {
   state.lastTick = now
   if (state.playing) {
     state.wall += dt * state.speed
+    // Keep the illustrative window readable even at the fastest playback speed.
+    state.decodeTime += dt * (0.5 + state.speed / 360)
     if (state.wall >= MAX_WALL) {
       state.wall = MAX_WALL
       state.playing = false
@@ -3796,7 +3920,7 @@ function tick(now) {
 // ─────────────────────────── GLOBAL CONTROLS ───────────────────────────
 function wireControls() {
   document.getElementById('rt-play').addEventListener('click', () => {
-    if (state.wall >= MAX_WALL - 0.5) state.wall = 0
+    if (state.wall >= MAX_WALL - 0.5) state.wall = state.decodeTime = 0
     state.playing = !state.playing
     state.lastTick = performance.now()
     updatePlayIcon()
