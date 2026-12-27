@@ -168,62 +168,60 @@ select:focus-visible,
 
 .research-guide {
   text-align: left;
-}
-
-.research-guide h2 {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 600;
-}
-
-.research-steps {
   display: flex;
+  align-items: center;
+  gap: clamp(12px, 2vw, 28px);
+}
+
+.research-guide h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.research-steps {
+  flex: 1;
+  display: flex;
+  align-items: center;
   list-style: none;
   counter-reset: step;
-  margin: 16px 0 0;
+  margin: 0;
   padding: 0;
+  gap: 10px;
 }
-
 .research-steps li {
+  flex: 1 1 auto;
   counter-increment: step;
-  flex: 1;
-  display: grid;
-  grid-template-columns: auto auto 1fr;
+  display: flex;
   align-items: center;
-  gap: 2px 10px;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.25;
 }
-
-.research-steps li:last-child { flex: 0 0 auto; }
-
+.research-steps li:last-child { flex: 0 1 auto; }
 .research-steps li::before {
   content: counter(step, decimal-leading-zero);
-  font: 600 12px/26px var(--font-code);
+  flex: 0 0 22px;
+  font: 600 11px/22px var(--font-code);
   text-align: center;
   color: var(--accent);
   background: var(--accent-soft);
-  width: 26px;
   border-radius: 50%;
 }
-
 .research-steps li:not(:last-child)::after {
-  content: '';
-  grid-area: 1 / 3;
+  content: "";
+  flex: 1;
+  margin-left: 4px;
   height: 1px;
   background: var(--hairline-strong);
-  margin: 0 18px 0 4px;
 }
-
-.research-steps span {
-  font-size: 14px;
-  font-weight: 600;
+@media (max-width: 950px) {
+  .research-guide { display: block; }
+  .research-steps { margin-top: 6px; }
+  .research-steps li { font-size: 12px; }
 }
-
-.research-steps small {
-  grid-area: 2 / 2 / 3 / -1;
-  color: var(--ink-3);
-  font-size: 12px;
+@media (max-width: 760px) {
+  .research-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; align-items: start; }
+  .research-steps li { flex-direction: column; text-align: center; gap: 4px; font-size: clamp(10px, 2.7vw, 12px); text-wrap: balance; }
+  .research-steps li::before { width: 22px; }
+  .research-steps li::after { display: none; }
 }
-
 .input-strip {
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) auto;
@@ -237,8 +235,16 @@ select:focus-visible,
   border: 1px solid rgba(29, 31, 35, 0.06);
 }
 
+.input-prompt-col {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 14px;
+  align-items: baseline;
+}
+
+.input-rxn-name { grid-column: 2; }
 .input-label {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--accent);
   margin-bottom: 5px;
@@ -1337,27 +1343,12 @@ select:focus-visible,
 @media (max-width: 1050px) {
   .controls-bar { flex-wrap: wrap; gap: 8px 18px; }
   .controls-right { flex-wrap: wrap; }
-  .research-steps small { grid-column: 1 / -1; padding-right: 6px; }
-  .research-steps li:last-child { flex: 1; }
-  .research-steps li:last-child small { padding-right: 0; }
-  .research-steps li:not(:last-child)::after { margin: 0 10px 0 0; }
 }
 
 @media (max-width: 720px) {
   .input-strip { padding: 16px; grid-template-columns: minmax(0, 1fr); }
   .mini-mol-fig { min-width: 0; }
   .mini-mol-canvas { width: 100%; max-width: 128px; margin: auto; }
-  .research-steps { flex-direction: column; gap: 10px; margin-top: 12px; }
-  .research-steps li { grid-template-columns: 26px 86px 1fr; position: relative; gap: 8px; }
-  .research-steps small { grid-area: 1 / 3; padding: 0; }
-  .research-steps li:not(:last-child)::after {
-    position: absolute;
-    grid-area: auto;
-    width: 1px;
-    height: 10px;
-    left: 13px;
-    top: 100%;
-  }
   .controls-left { flex-wrap: wrap; gap: 8px; flex-shrink: 1; }
   .controls-right { gap: 4px 10px; flex-shrink: 1; }
   .controls-bar { padding-inline: 0; }
@@ -1395,20 +1386,15 @@ select:focus-visible,
       .input-rxn-name { font-size: 12px; }
       .mini-mol-fig { min-width: 0; }
       .mini-mol-fig figcaption { text-wrap: balance; }
-      .hero-subtitle { text-wrap: pretty; }
+      .hero-subtitle { text-wrap: balance; }
       .mini-mol-canvas { width: min(100%, 126px); height: 72px; margin: auto; }
 
       .inference-section { margin-bottom: 12px; }
-      .inference-section h2, .research-guide h2, .block-head h2 { margin-bottom: 5px; font-size: 15px; }
+      .inference-section h2, .block-head h2 { margin-bottom: 5px; font-size: 15px; }
       .inference-card { padding: 7px 11px; }
       .inference-card h3 { font-size: 13px; }
       .inference-rate { font-size: 12px; padding-top: 2px; }
       .inference-rate strong { font-size: 22px; }
-      .research-steps { margin-top: 6px; }
-      .research-steps li { gap: 2px 6px; }
-      .research-steps li::before { width: 22px; font: 600 11px/22px var(--font-code); }
-      .research-steps span { font-size: 13px; }
-      .research-steps small { line-height: 1.4; }
 
       .controls-bar { padding: 5px; gap: 4px 14px; }
       .controls-left, .controls-right { gap: 10px; }
@@ -1465,7 +1451,6 @@ select:focus-visible,
         .mol-guess-btn { padding-inline: 5px; }
         .view-label { font-size: 11px; }
         .inference-card { padding-block: 4px; }
-        .research-steps small { text-wrap: balance; }
       }
       @media (min-width: 915px) and (max-width: 994px) {
         .col-title-row { flex-direction: column; align-items: flex-start; gap: 0; }
@@ -1476,17 +1461,17 @@ select:focus-visible,
         .hero h1 { font-size: 20px; margin-bottom: 2px; }
         .hero-subtitle { margin-bottom: 6px; font-size: 13px; }
         .input-strip { padding-block: 6px; margin-bottom: 8px; }
-        .input-label { float: left; margin: 1px 6px 0 0; }
         .input-quote { line-height: 1.42; }
-        .inference-section, .research-guide {
+        .inference-section {
           display: grid;
           grid-template-columns: 72px 1fr;
           align-items: center;
           gap: 10px;
         }
         .inference-section { margin-bottom: 9px; }
-        .research-steps, .research-guide h2, .inference-section h2 { margin: 0; }
-        .research-guide h2, .inference-section h2 { font-size: 14px; text-align: center; text-wrap: balance; }
+        .research-guide { gap: 10px; }
+        .research-guide h2 { flex: 0 0 72px; text-align: center; font-size: 14px; }
+        .inference-section h2 { font-size: 14px; text-align: center; text-wrap: balance; }
         .inference-card { padding-inline: 7px; }
         .inference-card h3 { font-size: 12px; }
         .inference-rate strong { font-size: 19px; }
@@ -1499,11 +1484,12 @@ select:focus-visible,
         .controls-left, .controls-right { gap: 7px; }
         .speed-group button { padding-inline: 5px; }
       }
-      @media (max-width: 720px) {
-        .research-steps li:not(:last-child)::after { left: 11px; height: 4px; }
-      }
       @media (min-width: 590px) and (max-width: 720px) {
         .specimen-bench { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      @media (max-width: 1000px) {
+        .input-prompt-col { display: block; }
+        .input-quote, .input-rxn-name { padding-inline-start: 10px; }
       }
       @media (max-width: 759px) {
         .hero { padding: 8px 0; }
@@ -1516,8 +1502,6 @@ select:focus-visible,
         .inference-card { padding: 5px 7px; }
         .inference-card h3 { font-size: 12px; }
         .inference-rate strong { font-size: 19px; }
-        .research-steps { gap: 3px; }
-        .research-steps li { gap: 4px; }
 
         .controls-bar { padding: 4px 0; }
         .controls-left { gap: 4px; justify-content: space-between; width: 100%; }
@@ -1529,9 +1513,7 @@ select:focus-visible,
       }
       @media (max-width: 589px) {
         .input-quote { line-height: 1.45; text-wrap: pretty; }
-        .research-steps li { grid-template-columns: 22px 80px 1fr; }
         .brand { gap: 4px; font-size: 11.5px; }
-        .input-label { float: left; margin: 1px 6px 0 0; }
         .col-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; align-items: center; }
         .col-vel-row { margin: 0; }
         .col-progress-track { grid-column: 1/-1; }
@@ -1541,7 +1523,6 @@ select:focus-visible,
       @media (max-width: 340px) {
         .brand-sub { line-height: 1.3; }
         .inference-card h3 { font-size: 11px; }
-        .research-steps li { grid-template-columns: 22px 78px 1fr; }
         #player .playback { gap: 3px; }
         .controls-left { justify-content: flex-start; }
         .controls-right { gap: 4px; }
@@ -1549,29 +1530,10 @@ select:focus-visible,
         .speed-group button { padding-inline: 2px; }
       }
 
-      /* L4: keep the player, structure and plots within the same viewport. */
-      body > header:not(.topbar) { padding-block: 3px; }
-      main:has(#player) { padding-block: 10px; width: 96%; }
-      #player .stage { margin-top: 8px; }
-      #player .stage section { padding-block: 9px; }
-      #player .controls { padding-block: 5px; }
-      #player #explain { font-size: 13px; line-height: 1.55; }
-      #player #narration { margin-block: 6px; }
-      @media (min-width: 721px) {
-        main:has(#player) h1 { font-size: clamp(21px, 2vw, 25px); }
-        .subtitle { font-size: 14px; margin: 4px auto 8px; }
-        .guide-title { margin-top: 8px; }
-        .steps { margin-bottom: 6px; }
-      }
     </style>
     <style>
     /* Let longer English labels wrap without hiding the controls. */
-    .research-steps li:last-child { flex: 1; }
-    .research-steps span { line-height: 1.25; }
     .axis-tick { width: max-content; }
-    @media (min-width: 721px) {
-      .research-steps li { align-content: start; }
-    }
     .controls-bar { flex-wrap: wrap; }
     .controls-right { flex-wrap: wrap; }
     .proposal-candidates { line-height: 1.22; font-size: 11px; gap: 3px 6px; }
@@ -1596,15 +1558,7 @@ select:focus-visible,
       .proposal-flow { font-size: 10.5px; }
       .proposal-flow li::before { display: none; }
     }
-    @media (min-width: 721px) and (max-width: 1040px) {
-      .research-steps li { grid-template-columns: auto 1fr; align-content: start; }
-      .research-steps li::after { display: none; }
-    }
     @media (max-width: 720px) {
-      .research-steps li { grid-template-columns: 22px 31% 1fr; }
-      .research-steps li:not(:last-child)::after { height: 3px; }
-      .research-steps span { font-size: 12px; }
-      .research-steps small { line-height: 1.25; }
       .controls-right { display: grid; grid-template-columns: repeat(4,auto); gap: 4px; }
       .toggle-btn { font-size: 11px; line-height: 1.2; }
     }
@@ -1640,7 +1594,7 @@ select:focus-visible,
       <div class="input-strip" aria-label="Research question and 3D structures of the reactant and product">
         <div class="input-prompt-col">
           <div class="input-label">Research question</div>
-          <p class="input-quote" id="human-question">“4-Fluoro-1,3-dioxolan-2-imine opens to form HO–CH₂–CH(F)–O–C≡N. For a neutral gas-phase singlet, do ring opening and proton transfer occur together or through an intermediate? Propose mechanisms, locate the transition states, calculate the barriers and verify the paths between reactant and product.”</p>
+          <p class="input-quote" id="human-question">4-Fluoro-1,3-dioxolan-2-imine opens to form HO–CH₂–CH(F)–O–C≡N. For a neutral gas-phase singlet, do ring opening and proton transfer occur together or through an intermediate? Propose mechanisms, locate the transition states, calculate the barriers and verify the paths between reactant and product.</p>
           <p class="input-rxn-name">C₃H₄FNO₂ gas-phase ring opening</p>
         </div>
         <div class="input-mols">
@@ -1662,13 +1616,13 @@ select:focus-visible,
       </section>
 
       <section class="research-guide" aria-labelledby="guide-title">
-        <h2 id="guide-title">Agent research workflow</h2>
+        <h2 id="guide-title">Workflow</h2>
         <ol class="research-steps">
-          <li><span>Review literature</span><small>Find evidence from similar reactions</small></li>
-          <li><span>Propose mechanisms</span><small>Test how proton transfer and ring opening interact</small></li>
-          <li><span>Model transition states</span><small>Build candidate structures</small></li>
-          <li><span>Run calculations</span><small>Optimize geometries and calculate barriers</small></li>
-          <li><span>Verify the path</span><small>Check both reaction endpoints</small></li>
+          <li><span>Review literature</span></li>
+          <li><span>Propose pathways</span></li>
+          <li><span>Model transition states</span></li>
+          <li><span>Calculate barriers</span></li>
+          <li><span>Verify endpoints</span></li>
         </ol>
       </section>
     </section>
@@ -1721,11 +1675,11 @@ select:focus-visible,
 
       <div class="specimen-bench" id="specimen-bench"></div>
 
-      <div class="timeline-block" aria-label="Research timeline and calculations">
+      <div class="timeline-block" aria-label="Calculation timeline">
         <div class="block-head">
           <div>
-            <h2>Research timeline and calculations</h2>
-            <p>Select an event on any track to jump to that point in the replay.</p>
+            <h2>Calculation timeline</h2>
+            <p>Select an event to replay it.</p>
           </div>
           <div class="chart-legend" aria-label="Legend">
             <span><i class="lg-swatch lg-propose"></i>Proposal</span>
@@ -1747,7 +1701,7 @@ select:focus-visible,
 
     <section class="ledger-section" aria-labelledby="ledger-title">
       <div class="block-head">
-        <h2 id="ledger-title">Total runtime and validation results</h2>
+        <h2 id="ledger-title">Runtime and results</h2>
       </div>
       <div class="table-wrap">
         <table class="ledger-table" id="summary-table"></table>
@@ -3088,7 +3042,7 @@ function drawHeroEndpoints() {
 // ─────────────────────────── MASTHEAD & AXIS INIT ───────────────────────────
 function initMasthead() {
   const qEl = document.getElementById('human-question')
-  if (qEl && !qEl.textContent.trim()) qEl.textContent = `“${DATA.question}”`
+  if (qEl && !qEl.textContent.trim()) qEl.textContent = DATA.question
   document.getElementById('rt-clock-max').textContent = fmtClock(MAX_WALL)
   drawHeroEndpoints()
 

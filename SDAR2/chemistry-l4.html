@@ -64,14 +64,8 @@
   article:last-child .verdict b, .finding h2 { color: var(--teal) }
   .finding { margin: 20px 0 10px; border-left: 3px solid var(--teal); padding: 0 16px }
   .finding p { margin-top: 5px }
-  dialog { background: #fff; padding: 0; border: 0; border-radius: 10px; width: 97%; max-width: 97%; max-height: 96%; color: inherit }
-  dialog::backdrop { background: #18223080 }
-  dialog .row { margin: 0; padding: 7px 12px; border-bottom: 1px solid var(--rule); font-size: 13px }
-  .viewer { overflow: auto; max-height: calc(96dvh - 52px) }
-  .viewer svg { width: 100%; display: block; cursor: zoom-in }
-  .viewer.zoom svg { width: max(160%, 1250px); cursor: zoom-out }
-  .scheme, .viewer { position: relative }
-  body[data-figure-status] :is(.scheme,.viewer)::after {
+  .scheme { position: relative }
+  body[data-figure-status] .scheme::after {
     content: var(--figure-message, "Loading figure…");
     position: absolute;
     inset: 0;
@@ -82,8 +76,7 @@
     font-size: 13px;
   }
   body[data-figure-status="error"] { --figure-message: "Figure unavailable. Click to retry." }
-  body[data-figure-status="error"] :is(.scheme,.viewer) { cursor: pointer }
-  body:has(dialog[open]) { overflow: hidden }
+  body[data-figure-status="error"] .scheme { cursor: pointer }
   @media (max-width: 1060px) {
     .hypothesis { min-height: 3.2em }
     .question { grid-template-columns: 1fr; gap: 12px }
@@ -101,7 +94,7 @@
     .question { padding: 14px }
   }
   @media (max-width: 630px) {
-    .brand span { display: none }
+    .brand span { font-size: 11px; }
     main { padding-top: 17px }
     h1 span, .subtitle span, small span { display: block }
     .subtitle { font-size: 14px; margin-bottom: 14px }
@@ -114,15 +107,20 @@
   }
   main { padding-top: 16px }
   .subtitle { margin-bottom: 12px; font-size: 15px }
-  .intro { padding: 11px 15px; display: flex; gap: 12px; align-items: baseline; border: 1px solid var(--rule); background: #fff; border-radius: 8px; font-size: 13px }
+  .intro { padding: 9px 14px; display: flex; gap: 14px; align-items: baseline; border: 1px solid var(--rule); background: #fff; border-radius: 8px; font-size: 13px }
   .intro b { font-size: 12px; color: var(--blue); flex: none }
+  @media (max-width: 1000px) {
+    .intro { display: block; padding: 8px 10px; }
+    .intro p { padding-left: 10px; margin-top: 3px; line-height: 1.45; }
+  }
   .guide-title { margin: 12px 0 5px }
+  .guide-title h2 { font-size: 15px; }
   .steps { display: grid; grid-template-columns: repeat(5,1fr); gap: 6px; margin-bottom: 10px }
   .steps button { padding: 6px 4px 6px 38px; text-align: left; position: relative; color: #343841; font-size: 14px; border-radius: 6px }
   .steps i { position: absolute; top: 5px; left: 4px; width: 26px; border-radius: 50%; background: #eceef1; color: var(--blue); font: 600 11px/26px ui-monospace,monospace; text-align: center }
   .steps button[aria-current] { background: #eaf1fa; color: var(--blue) }
   .steps button[aria-current] i { color: white; background: var(--blue) }
-  .steps small { display: block; font-weight: 400; margin-top: 3px }
+  .steps button { min-height: 36px; }
   .controls, .playback, .skip, .label, .legend { display: flex; align-items: center }
   .controls { background: #faf9f7; position: sticky; top: 0; z-index: 3; border-block: 1px solid var(--rule); padding: 9px 5px; gap: 20px; font-size: 12px }
   .controls button { border-radius: 5px }
@@ -189,7 +187,6 @@
     @keyframes enter { from { opacity: .25; transform: translateY(4px) } }
   }
   @media (max-width: 960px) {
-    .steps small { display: none }
     .stage { grid-template-columns: 45% 55% }
     .stage section.narrative { grid-column: 1/-1; border-bottom: 1px solid var(--rule); display: grid; gap: 6px 15px; grid-template-columns: 1fr 235px }
     .stage section.model { border: 0 }
@@ -216,8 +213,7 @@
     #rt-speeds button { padding-inline: 3px; min-width: 25px }
     .stage section.narrative { display: flex; gap: 2px }
     #substeps { display: none }
-    .intro { display: block; padding: 8px 10px }
-    .intro b, .intro p { display: inline }
+
     .stage { margin-top: 6px }
     #view { height: 155px }
     .guide-title small { font-size: 11px }
@@ -247,7 +243,6 @@
     #rt-play { width: 28px; height: 28px }
   }
   @media (max-height: 660px) and (min-width: 961px) {
-    .steps small { display: none }
     main { padding: 9px 0 }
     h1 { font-size: 23px }
     .subtitle { margin: 2px 0 8px }
@@ -259,15 +254,12 @@
     #narration { margin: 6px 0 }
   }
   @media (max-width: 720px) {
-    .guide-title small { max-width: none; font-size: 0 }
-    .guide-title small::after { content: "Demo timeline"; font-size: 11px }
     .steps { margin: 5px 0 }
-    .intro { display: none }
     #viz .scheme svg { max-height: none }
     #viz .scheme { gap: 3px }
   }
   @media (max-width: 540px) {
-    .guide-title { display: none }
+    .guide-title { margin: 6px 0 2px }
     .timer::before { content: "Demo "; font-weight: 500 }
     .track { margin-right: 105px }
     header { padding-block: 2px }
@@ -287,173 +279,6 @@
 </style>
 
     <style>
-      /* L1–L3: keep the four live comparisons on one row at homepage widths. */
-      .topbar-inner, .page { padding-inline: clamp(10px, 1.7vw, 24px); }
-      .topbar-inner { padding-block: 6px; font-size: 12px; }
-      .page { padding-bottom: 18px; }
-      .hero { padding: 12px 0; }
-      .hero h1 { margin-bottom: 4px; font-size: clamp(19px, 2vw, 25px); }
-      .hero-subtitle { margin-bottom: 10px; font-size: 14px; line-height: 1.4; }
-      .input-strip { margin-bottom: 12px; padding: 9px 14px; gap: 12px; }
-      .input-label, .input-quote { margin-bottom: 3px; }
-      .input-quote { font-size: 13px; line-height: 1.48; }
-      .input-rxn-name { font-size: 12px; }
-      .mini-mol-fig { min-width: 0; }
-      .mini-mol-fig figcaption { text-wrap: balance; }
-      .hero-subtitle { text-wrap: pretty; }
-      .mini-mol-canvas { width: min(100%, 126px); height: 72px; margin: auto; }
-
-      .inference-section { margin-bottom: 12px; }
-      .inference-section h2, .research-guide h2, .block-head h2 { margin-bottom: 5px; font-size: 15px; }
-      .inference-card { padding: 7px 11px; }
-      .inference-card h3 { font-size: 13px; }
-      .inference-rate { font-size: 12px; padding-top: 2px; }
-      .inference-rate strong { font-size: 22px; }
-      .research-steps { margin-top: 6px; }
-      .research-steps li { gap: 2px 6px; }
-      .research-steps li::before { width: 22px; font: 600 11px/22px var(--font-code); }
-      .research-steps span { font-size: 13px; }
-      .research-steps small { line-height: 1.4; }
-
-      .controls-bar { padding: 5px; gap: 4px 14px; }
-      .controls-left, .controls-right { gap: 10px; }
-      .specimen-bench { gap: 18px 12px; padding: 12px 0 20px; }
-      .col-head { padding-bottom: 8px; }
-      .col-title-row { flex-direction: row; align-items: center; }
-      .col-name { font-size: 13px; gap: 5px; }
-      .col-status, .col-status.is-finished, .col-status.is-confirmed, .specimen-col.is-hero .col-ratio-tag { font-size: 12px; }
-      .col-vel-row { margin-top: 4px; height: 24px; }
-      .col-tps-num { font-size: 22px; }
-      .col-progress-track { margin-top: 6px; }
-      .mol-plate { --mol-canvas-height: clamp(168px, 22vh, 202px); --mol-readout-height: 51px; }
-      .mol-canvas { height: var(--mol-canvas-height); }
-      .mol-plate-top { inset: 7px 8px auto; }
-      .mol-plate-bottom { padding-inline: 7px; }
-      .bond-strip { gap: 2px 5px; }
-      .is-proposing .proposal {
-        height: calc(var(--mol-canvas-height) + var(--mol-readout-height));
-        padding: 30px 8px 7px;
-      }
-      .proposal-pair canvas { height: 56px; }
-      .proposal-summary { min-height: 0; padding-top: 4px; }
-      .proposal-flow { padding-top: 5px; }
-      .work-panel { padding-top: 7px; gap: 6px; }
-      .work-current { gap: 2px; height: 47px; }
-
-      .timeline-block, .ledger-section { padding-top: 18px; }
-      .block-head { margin-bottom: 9px; gap: 6px 12px; }
-      .block-head p, .budget-note { font-size: 12px; margin: 0; }
-      .chart-legend { gap: 5px 10px; }
-      .chart-wrap { padding: 8px; }
-      .ledger-table { font-size: 12px; }
-      .ledger-table th, .ledger-table td { padding: 7px 10px; }
-      .ledger-table tbody th { width: 18%; }
-      .sheet-footer { margin-top: 16px; padding-top: 10px; }
-
-      @media (min-width: 760px) {
-        .input-strip { grid-template-columns: minmax(0, 1fr) min(34%, 358px); }
-        .inference-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-      }
-      @media (min-width: 915px) {
-        .specimen-bench { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-      }
-      @media (min-width: 1080px) {
-        .inference-card { flex-direction: row; justify-content: space-between; align-items: center; }
-        .inference-rate { padding: 0; margin: 0; }
-      }
-      @media (min-width: 915px) and (max-width: 1079px) {
-        .specimen-bench { column-gap: 8px; }
-        .col-name { font-size: 12px; }
-        .col-status, .col-status.is-confirmed, .col-status.is-finished { font-size: 11.5px; }
-        .mol-plate-bottom { padding-block: 0; }
-        .mol-plate-top, .mol-top-right { gap: 2px; }
-        .mol-guess-btn { padding-inline: 5px; }
-        .view-label { font-size: 11px; }
-        .inference-card { padding-block: 4px; }
-        .research-steps small { text-wrap: balance; }
-      }
-      @media (min-width: 915px) and (max-width: 994px) {
-        .col-title-row { flex-direction: column; align-items: flex-start; gap: 0; }
-        .col-status { margin-left: 0; }
-      }
-      @media (min-width: 915px) and (max-height: 730px) {
-        .hero { padding-block: 7px; }
-        .hero h1 { font-size: 20px; margin-bottom: 2px; }
-        .hero-subtitle { margin-bottom: 6px; font-size: 13px; }
-        .input-strip { padding-block: 6px; margin-bottom: 8px; }
-        .input-label { float: left; margin: 1px 6px 0 0; }
-        .input-quote { line-height: 1.42; }
-        .inference-section, .research-guide {
-          display: grid;
-          grid-template-columns: 72px 1fr;
-          align-items: center;
-          gap: 10px;
-        }
-        .inference-section { margin-bottom: 9px; }
-        .research-steps, .research-guide h2, .inference-section h2 { margin: 0; }
-        .research-guide h2, .inference-section h2 { font-size: 14px; text-align: center; text-wrap: balance; }
-        .inference-card { padding-inline: 7px; }
-        .inference-card h3 { font-size: 12px; }
-        .inference-rate strong { font-size: 19px; }
-        .specimen-bench { padding-top: 8px; }
-        .col-vel-row { margin-top: 1px; }
-        .col-progress-track { margin-top: 3px; }
-      }
-      @media (max-width: 960px) {
-        .topbar-meta { display: none; }
-        .controls-left, .controls-right { gap: 7px; }
-        .speed-group button { padding-inline: 5px; }
-      }
-      @media (max-width: 720px) {
-        .research-steps li:not(:last-child)::after { left: 11px; height: 4px; }
-      }
-      @media (min-width: 590px) and (max-width: 720px) {
-        .specimen-bench { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      }
-      @media (max-width: 759px) {
-        .hero { padding: 8px 0; }
-        .hero-subtitle { font-size: 13px; margin-bottom: 7px; }
-        .input-strip { padding: 7px 10px; gap: 5px; margin-bottom: 8px; }
-        .input-mols { gap: 5px; }
-        .mini-mol-canvas { height: 58px; }
-        .mini-mol-fig figcaption { line-height: 1.3; }
-        .inference-section { margin-bottom: 8px; }
-        .inference-card { padding: 5px 7px; }
-        .inference-card h3 { font-size: 12px; }
-        .inference-rate strong { font-size: 19px; }
-        .research-steps { gap: 3px; }
-        .research-steps li { gap: 4px; }
-
-        .controls-bar { padding: 4px 0; }
-        .controls-left { gap: 4px; justify-content: space-between; width: 100%; }
-        .controls-right { justify-content: space-between; width: 100%; }
-        .toggle-btn, .speed-group button, .clock-readout, .clock-max { font-size: 11.5px; }
-        .speed-group button { padding-inline: 3px; }
-        .axis-scrubber-wrap { height: 30px; padding-top: 5px; }
-        .ledger-table th, .ledger-table td { padding: 6px; }
-      }
-      @media (max-width: 589px) {
-        .input-quote { line-height: 1.45; text-wrap: pretty; }
-        .research-steps li { grid-template-columns: 22px 80px 1fr; }
-        .brand { gap: 4px; font-size: 11.5px; }
-        .input-label { float: left; margin: 1px 6px 0 0; }
-        .col-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; align-items: center; }
-        .col-vel-row { margin: 0; }
-        .col-progress-track { grid-column: 1/-1; }
-        .col-vel-row:has(.col-ratio-tag:not([hidden])) { grid-column: 1/-1; }
-        .inference-rate { padding: 0; }
-      }
-      @media (max-width: 340px) {
-        .brand-sub { line-height: 1.3; }
-        .inference-card h3 { font-size: 11px; }
-        .research-steps li { grid-template-columns: 22px 78px 1fr; }
-        #player .playback { gap: 3px; }
-        .controls-left { justify-content: flex-start; }
-        .controls-right { gap: 4px; }
-        .toggle-btn { font-size: 11px; }
-        .speed-group button { padding-inline: 2px; }
-      }
-
       /* L4: keep the player, structure and plots within the same viewport. */
       body > header:not(.topbar) { padding-block: 3px; }
       main:has(#player) { padding-block: 10px; width: 96%; }
@@ -481,7 +306,7 @@
   #explain { line-height: 1.55; }
   @media (max-width: 720px) {
     .steps button { font-size: clamp(10px, 2.75vw, 12px); }
-    .steps { grid-template-columns: 0.93fr 1.28fr 1fr 1fr 0.79fr; }
+    .steps button span { display: none; }
     .track { margin-right: 116px; }
     .playback, .skip { gap: 2px; }
     #rt-speeds { display: flex; }
@@ -506,25 +331,24 @@
     </svg>
     <strong>SDAR2</strong><span> / Mechanism discovery · L4</span>
   </div>
-  <button id="open-figure" aria-haspopup="dialog">View full figure</button>
 </header>
 <main>
   <h1>Why does moving two methyl groups <span>change the coupling site?</span></h1>
-  <p class="subtitle">L4 · Frontier research <span>Site selectivity in nickel-catalyzed Suzuki–Miyaura coupling</span></p>
+  <p class="subtitle">L4 · <em>Nature</em> sister journal level <span>Site selectivity in nickel-catalyzed Suzuki–Miyaura coupling</span></p>
   <section class="intro">
     <b>Research question</b>
     <p>Moving two methyl groups on bipyridine shifts arylation from the end of the chain to the benzylic carbon. Which computable property could explain this switch?</p>
   </section>
   <div class="row guide-title">
-    <h2>Agent research workflow</h2>
-    <small>Research stages · Times refer to the demo</small>
+    <h2>Workflow</h2>
+    <small>Demo timeline</small>
   </div>
   <nav class="steps" aria-label="Jump to a research stage">
-    <button><i>01</i>Observe<small>Identify the shift in selectivity</small></button>
-    <button><i>02</i>Hypothesize<small>Propose three explanations</small></button>
-    <button><i>03</i>Design tests<small>Choose variables and controls</small></button>
-    <button><i>04</i>Compare<small>Evaluate each prediction</small></button>
-    <button><i>05</i>Select<small>Find a consistent descriptor</small></button>
+    <button><i>01</i>Observe<span> the shift</span></button>
+    <button><i>02</i>Propose<span> hypotheses</span></button>
+    <button><i>03</i>Design<span> tests</span></button>
+    <button><i>04</i>Compare<span> results</span></button>
+    <button><i>05</i>Select<span> a descriptor</span></button>
   </nav>
   <section id="player" aria-label="SDAR2 mechanism discovery demo">
     <div class="controls">
@@ -575,33 +399,7 @@
     </figure>
   </template>
 </main>
-<dialog aria-label="Full study figure">
-  <div class="row">
-    <strong>Site selectivity in nickel-catalyzed coupling</strong>
-    <div><button id="zoom">Zoom in</button><button id="close-figure">Close</button></div>
-  </div>
-  <div class="viewer">
-    <svg viewBox="0 0 756 546" role="img" aria-label="Ligand effects on site selectivity in nickel-catalyzed Suzuki–Miyaura coupling. The figure compares three hypotheses and shows hydride displacement and bending energy for each ligand.">
-      <defs>
-        <clipPath id="study-title"><rect x="76" width="454" height="28"/></clipPath>
-        <clipPath id="study-data"><rect y="28" width="756" height="518"/><rect x="530" width="226" height="28"/></clipPath>
-      </defs>
-      <use href="#plate" clip-path="url(#study-title)" transform="translate(-67 0)"/>
-      <use href="#plate" clip-path="url(#study-data)"/>
-    </svg>
-  </div>
-</dialog>
 <script>
-  const dialog = document.querySelector('dialog');
-  const viewer = dialog.querySelector('.viewer');
-  const zoom = document.querySelector('#zoom');
-
-  document.querySelector('#close-figure').onclick = () => dialog.close();
-  zoom.onclick = viewer.onclick = () => {
-    if (document.body.dataset.figureStatus === 'error') return;
-    zoom.textContent = viewer.classList.toggle('zoom') ? 'Zoom out' : 'Zoom in';
-  };
-
   // Case 2, in figure order: bpy, 5,5′-Me₂, 4,4′-Me₂, 6,6′-Me₂.
   // Scan values are relative energies in kcal/mol before rounding.
   const gaps = [0.945616, 1.041116, 0.986639, 1.131923];
@@ -920,7 +718,7 @@
     $('rt-play').setAttribute('aria-label',playing?'Pause':time>=duration?'Replay':'Play');
     $('rt-play').innerHTML='<svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="'+
       (playing?'M3 2h3v12H3zM10 2h3v12h-3z':'M4 2l10 6-10 6z')+'"/></svg>';
-    if(playing && visible && !document.hidden && !dialog.open) raf=requestAnimationFrame(tick);
+    if(playing && visible && !document.hidden) raf=requestAnimationFrame(tick);
   }
   function jump(value,play=playing) {
     time=Math.max(0,Math.min(value,duration));
@@ -946,8 +744,6 @@
     speed=Number(btn.dataset.speed);
     for(const item of $('rt-speeds').children) item.setAttribute('aria-pressed',item===btn);
   };
-  $('open-figure').onclick=()=>{dialog.showModal();sync()};
-  dialog.onclose=sync;
   document.addEventListener('visibilitychange',sync);
   new IntersectionObserver(([entry])=>{
     visible=entry.isIntersecting;
@@ -956,7 +752,7 @@
   new ResizeObserver(paintModel).observe(canvas);
   paint();sync();
 
-  // Let the parent reveal the interactive player before fetching the full study image.
+  // Start the player before loading the reaction scheme.
   const plate = $('plate');
   function loadFigure() {
     document.body.dataset.figureStatus = 'pending';
@@ -968,7 +764,7 @@
     document.body.dataset.figureStatus = 'error';
   });
   document.addEventListener('click', event => {
-    if (document.body.dataset.figureStatus === 'error' && event.target.closest('.scheme,.viewer')) loadFigure();
+    if (document.body.dataset.figureStatus === 'error' && event.target.closest('.scheme')) loadFigure();
   });
   window.addEventListener('load', () => requestAnimationFrame(loadFigure), { once: true });
 
