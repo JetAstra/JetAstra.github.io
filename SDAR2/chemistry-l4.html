@@ -70,6 +70,19 @@
   .viewer { overflow: auto; max-height: calc(96dvh - 52px) }
   .viewer svg { width: 100%; display: block; cursor: zoom-in }
   .viewer.zoom svg { width: max(160%, 1250px); cursor: zoom-out }
+  .scheme, .viewer { position: relative }
+  body[data-figure-status] :is(.scheme,.viewer)::after {
+    content: var(--figure-message, "正在加载研究图…");
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+    background: #f8fafc;
+    font-size: 13px;
+  }
+  body[data-figure-status="error"] { --figure-message: "研究图加载失败，点击重试" }
+  body[data-figure-status="error"] :is(.scheme,.viewer) { cursor: pointer }
   body:has(dialog[open]) { overflow: hidden }
   @media (max-width: 1060px) {
     .hypothesis { min-height: 3.2em }
@@ -457,9 +470,9 @@
       }
     </style>
   </head>
-<body>
+<body data-figure-status="pending">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs><image id="plate" width="756" height="546" href="chemistry-figure.png"/></defs>
+  <defs><image id="plate" width="756" height="546"/></defs>
 </svg>
 <header>
   <div class="brand">
@@ -560,6 +573,7 @@
 
   document.querySelector('#close-figure').onclick = () => dialog.close();
   zoom.onclick = viewer.onclick = () => {
+    if (document.body.dataset.figureStatus === 'error') return;
     zoom.textContent = viewer.classList.toggle('zoom') ? '缩小' : '放大';
   };
 
@@ -916,6 +930,22 @@
   }).observe($('player'));
   new ResizeObserver(paintModel).observe(canvas);
   paint();sync();
+
+  // Let the parent reveal the interactive player before fetching the full study image.
+  const plate = $('plate');
+  function loadFigure() {
+    document.body.dataset.figureStatus = 'pending';
+    plate.setAttribute('href', 'chemistry-figure.png');
+  }
+  plate.addEventListener('load', () => { delete document.body.dataset.figureStatus });
+  plate.addEventListener('error', () => {
+    plate.removeAttribute('href');
+    document.body.dataset.figureStatus = 'error';
+  });
+  document.addEventListener('click', event => {
+    if (document.body.dataset.figureStatus === 'error' && event.target.closest('.scheme,.viewer')) loadFigure();
+  });
+  window.addEventListener('load', () => requestAnimationFrame(loadFigure), { once: true });
 
 </script>
 </body>
