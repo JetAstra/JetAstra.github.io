@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SDAR2: Long-Horizon Agentic Diffusion Language Models</title>
+  <meta name="description" content="SDAR2-35B-A3B learns to recover from tool-use errors and generates multiple tokens per pass without a separate verifier. Explore the agent benchmarks and decoding results.">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="assets/sdar_mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="git" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .9a11.3 11.3 0 0 0-3.57 22c.56.1.77-.24.77-.54v-2.1c-3.14.69-3.8-1.33-3.8-1.33-.51-1.31-1.26-1.65-1.26-1.65-1.02-.7.08-.69.08-.69 1.14.08 1.74 1.17 1.74 1.17 1 1.74 2.65 1.24 3.3.95.1-.73.39-1.23.72-1.51-2.51-.29-5.14-1.25-5.14-5.59 0-1.23.44-2.24 1.16-3.04-.12-.29-.5-1.44.12-3 0 0 .95-.3 3.11 1.16a10.83 10.83 0 0 1 5.66 0C17.05 5.27 18 5.57 18 5.57c.62 1.56.23 2.71.12 3 .72.8 1.16 1.81 1.16 3.04 0 4.35-2.64 5.3-5.15 5.58.4.35.76 1.04.76 2.1v3.07c0 .3.2.65.78.54A11.3 11.3 0 0 0 12 .9Z"/></symbol>
+<symbol id="pages" viewBox="0 0 24 24"><path d="M14 2H5v20h14V7zm0 0v6h5M8 12h8M8 16h6"/></symbol>
+<symbol id="layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+</svg>
+<header>
+  <div class="wrap bar">
+    <a class="logo" href="#overview">
+      <img src="assets/sdar_mark.svg" width="52" height="39" alt="">
+      SDAR2
+    </a>
+    <nav id="nav" aria-label="Main">
+      <a href="#overview">Overview</a>
+      <a href="#capabilities">Capabilities</a>
+      <a href="#benchmarks">Benchmarks</a>
+      <a href="#efficiency">Efficiency</a>
+      <a href="#cases">Cases</a>
+      <a href="#training">Training</a>
+      <a href="#usage">Usage</a>
+      <a href="#related-projects">Projects</a>
+    </nav>
+    <a class="git" href="https://github.com/JetAstra/SDAR"><svg aria-hidden="true"><use href="#git"/></svg>GitHub</a>
+  </div>
+</header>
+<main>
+  <section id="overview">
+    <div class="hero">
+      <div class="wrap">
+        <div class="copy">
+          <h1>SDAR2</h1>
+          <h2>Long-Horizon Agentic Diffusion Language Models</h2>
+          <p>SDAR2 excels at long-horizon agent tasks and accelerates inference with block diffusion, predicting up to 32 tokens in parallel.</p>
+          <dl class="specs" aria-label="Model specifications">
+            <div><dt>Parameters</dt><dd>35B</dd></div>
+            <div><dt>Active per token</dt><dd>3B</dd></div>
+            <div><dt>Context</dt><dd>256K</dd></div>
+            <div><dt>Tokens per block</dt><dd>32</dd></div>
+          </dl>
+          <div class="actions">
+            <a class="btn model-link" href="#capabilities"><svg aria-hidden="true"><use href="#layers"/></svg>Model</a>
+            <a class="btn repo-link" href="https://github.com/JetAstra/SDAR"><svg aria-hidden="true"><use href="#git"/></svg>GitHub</a>
+            <a class="btn paper-link" href="assets/SDAR2-Technical-Report.pdf"><svg aria-hidden="true"><use href="#pages"/></svg>Paper</a>
+            <a class="btn section-link" href="#benchmarks">Benchmarks</a>
+            <a class="btn section-link" href="#efficiency">Efficiency</a>
+            <a class="btn section-link" href="#cases">Cases</a>
+          </div>
+        </div>
+        <figure id="visual">
+<canvas id="blocks" width="760" height="560" role="img" aria-label="Block diffusion illustration. Each active block contains 32 token positions."></canvas>
+<figcaption><div class="legend"><span>Refined</span><span>Active block</span><span>Masked</span></div>
+<div class="controls"><button id="mode" title="Switch between 3D and grid" aria-label="Show grid view">Grid</button><button id="play" aria-label="Pause animation" title="Pause animation"></button></div></figcaption>
+</figure>
+      </div>
+    </div>
+    <dl class="wrap highlights" aria-label="Selected results">
+      <div>
+        <dt>Agent benchmark average</dt>
+        <dd>72.7%</dd>
+        <dd>Ranked first on all six benchmarks</dd>
+      </div>
+      <div>
+        <dt>SWE-bench Verified</dt>
+        <dd>74.4%</dd>
+        <dd>Issues resolved with native sequential decoding</dd>
+      </div>
+      <div>
+        <dt>Fewer backbone passes per issue</dt>
+        <dd>41.3%</dd>
+        <dd>Balanced vs. Naive Sequential on SWE-bench Verified</dd>
+      </div>
+      <div>
+        <dt>Tokens/s on MATH-500</dt>
+        <dd>697.7</dd>
+        <dd>Fast · One H200 · Batch size 1</dd>
+      </div>
+    </dl>
+  </section>
+  <section id="capabilities" class="section wrap">
+    <h2 id="features-title">Key Features</h2>
+    <p class="lead">SDAR2 predicts 32 positions in parallel, then selects tokens in order. Its mixture-of-experts backbone activates about 3B of its 34.66B parameters per token.</p>
+    <div class="features">
+      <article id="parallel-decoding">
+        <span class="feature-number" aria-hidden="true">01</span>
+        <h3>SDAR2 Attention</h3>
+        <p>SDAR2 adapts Gated DeltaNet so tokens can attend in both directions within a block while preserving causality across blocks.</p>
+      </article>
+      <article id="block-sizes">
+        <span class="feature-number" aria-hidden="true">02</span>
+        <h3>Verifier-Free Decoding</h3>
+        <p>A causal sampler refines each prediction after the first token. A risk-aware policy commits 1 to 32 tokens per pass.</p>
+      </article>
+      <article id="autoregressive-generation">
+        <span class="feature-number" aria-hidden="true">03</span>
+        <h3>Fused Commit-and-Propose</h3>
+        <p>During decoding, our SGLang engine updates the cache for accepted tokens and proposes the next block in one backbone pass.</p>
+      </article>
+      <article id="trajectory-repair">
+        <span class="feature-number" aria-hidden="true">04</span>
+        <h3>Trajectory Repair Fine-Tuning</h3>
+        <p>TRFT revisits tool-use mistakes in successful and failed runs. Verified teacher actions show how to prevent or recover from each error.</p>
+      </article>
+    </div>
+    <div class="sampler">
+      <h3 class="sampler-heading">SDAR2 · Causal Sampler Head · Four-token example</h3>
+      <iframe title="SDAR2 decoding with and without a Causal Sampler Head"
+              src="sampler.html?embed=1" id="sampler"></iframe>
+      <p class="bench-caption">The backbone predicts the first token. The causal sampler refines the next three predictions, allowing SDAR2 to generate all four tokens in one backbone pass instead of three.</p>
+    </div>
+  </section>
+  <section id="benchmarks" class="tint" aria-labelledby="bench-title">
+    <div class="wrap section">
+      <h2 id="bench-title">Benchmarks</h2>
+      <p class="lead" id="benchIntro">SDAR2 leads all five baselines on each of six agent benchmarks. It averages <strong>72.7%</strong>, 6.1 percentage points ahead of Qwen3.6-35B-A3B (66.6%). On seven general benchmarks, the two models average 85.4% and 84.7%, respectively.</p>
+      <div class="bench-panel">
+        <div class="bench-header">
+          <h3>Selected benchmarks (%)</h3>
+          <ul class="bench-key" aria-label="Models"></ul>
+        </div>
+        <div class="bench-grid"></div>
+        <p class="bench-caption">SDAR2 uses native sequential decoding (τ₀ = 1.0) for the 13 benchmarks in these averages. We evaluated ChemBench separately using the Stage 4 checkpoint.</p>
+      </div>
+    </div>
+  </section>
+  <section id="efficiency" class="section wrap" aria-labelledby="efficiency-title">
+    <h2 id="efficiency-title">Decoding efficiency</h2>
+    <p class="lead">We tested three decoding policies on the same frozen SDAR2 backbone. <strong>Balanced</strong>, our default for accelerated decoding, relaxes the acceptance threshold during reasoning. <strong>Fast</strong> also relaxes it for answers and tool calls.</p>
+    <div class="bench-panel efficiency-panel">
+      <div class="efficiency-header">
+        <div class="workloads" role="radiogroup" aria-label="Benchmark for the decoding comparison">
+          <label><input type="radio" name="workload" value="swe" checked><span>SWE-bench Verified</span></label>
+          <label><input type="radio" name="workload" value="bfcl"><span>BFCL-v4</span></label>
+          <label><input type="radio" name="workload" value="gpqa"><span>GPQA Diamond</span></label>
+          <label><input type="radio" name="workload" value="math"><span>MATH-500</span></label>
+        </div>
+        <span class="hardware">One NVIDIA H200 · BF16 · Batch size 1</span>
+      </div>
+      <div class="policy-results">
+        <div class="policy-timing">
+          <div class="policy-heading">
+            <h3 id="timing-title">Single-stream decoding</h3>
+            <span id="timing-sample"></span>
+          </div>
+          <table aria-labelledby="timing-title timing-sample">
+            <thead>
+              <tr>
+                <th scope="col">Decoder</th>
+                <th scope="col">Tokens/s</th>
+                <th scope="col" aria-label="Speedup vs. SDAR2 Naive Sequential">Speedup<br>vs. Naive<span class="baseline-name"> Sequential</span></th>
+                <th scope="col">Tokens/<wbr>pass</th>
+              </tr>
+            </thead>
+            <tbody id="timing-rows"></tbody>
+            <tfoot>
+              <tr>
+                <th scope="row">Qwen3.6 AR</th>
+                <td id="ar-rate"></td>
+                <td aria-label="Speedup not reported">—</td>
+                <td>1.00</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        <div class="policy-quality">
+          <div class="policy-heading">
+            <h3 id="quality-title">Task results</h3>
+            <span id="quality-sample"></span>
+          </div>
+          <table aria-labelledby="quality-title quality-sample">
+            <thead>
+              <tr><th scope="col">Policy</th><th scope="col" id="score-label">Score</th><th scope="col">Output<br>tokens/<wbr>case</th><th scope="col">Backbone<br>passes/<wbr>case</th></tr>
+            </thead>
+            <tbody id="quality-rows"></tbody>
+          </table>
+          <p class="comparison-note">Qwen3.6 AR serves as the autoregressive baseline for speed. Task scores compare the three SDAR2 decoding policies.</p>
+        </div>
+      </div>
+      <p id="policy-summary" role="status" aria-atomic="true"></p>
+      <details class="system-comparison">
+        <summary>Compare seven systems (tokens/s)</summary>
+        <div class="system-table" tabindex="0" role="region" aria-label="Single-stream decode rates in tokens per second">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">System</th>
+                <th scope="col" aria-label="SWE-bench Verified">SWE<span>-bench Verified</span></th>
+                <th scope="col" aria-label="BFCL-v4">BFCL<span>-v4</span></th>
+                <th scope="col" aria-label="GPQA Diamond">GPQA<span> Diamond</span></th>
+                <th scope="col" aria-label="MATH-500">MATH<span>-500</span></th>
+              </tr>
+            </thead>
+            <tbody id="system-rows"></tbody>
+          </table>
+        </div>
+        <p class="bench-caption">Bold marks the fastest system on each task. SDAR2 timings on SWE-bench Verified cover 32 issues.</p>
+      </details>
+      <p class="bench-caption">Speedups are relative to SDAR2 with Naive Sequential decoding (τ₀ = 0.95).</p>
+    </div>
+  </section>
+  <section id="cases" aria-labelledby="cases-title">
+    <div class="section wrap">
+      <h2 id="cases-title">Capability showcases</h2>
+      <p class="lead" id="scientific-reasoning">Explore interactive demos of SDAR2’s agentic capabilities and scientific applications in real-world settings.</p>
+
+      <section id="chem" class="category" aria-labelledby="chem-title">
+        <h3 id="chem-title"><span>01</span> Computational chemistry</h3>
+        <p class="case-note">SDAR2 proposes reaction mechanisms and designs quantum chemistry calculations to locate transition states, trace reaction paths, and test competing hypotheses. It ranked first among open-source models in our ChemBench evaluation.</p>
+        <iframe id="demo" src="chemistry.html" loading="lazy"
+                title="SDAR2 · L1–L4 计算化学演示与模型对比" lang="zh-CN"></iframe>
+      </section>
+
+      <section id="embodied" class="category" aria-labelledby="embodied-title">
+        <h3 id="embodied-title"><span>02</span> Embodied intelligence</h3>
+        <p class="case-note">SDAR2-VLA uses visual feedback, task instructions, and the robot’s current state to guide precise movements. In circuit board assembly trials, it achieved a higher success rate than Qwen3.6-35B-A3B and nearly halved the average time per trial.</p>
+        <video controls playsinline preload="metadata" width="1280" height="720"
+               poster="videos/embodied-ai.jpg" aria-label="SDAR2 robotic assembly demonstration">
+          <source src="videos/embodied-ai.mp4" type="video/mp4">
+        </video>
+      </section>
+    </div>
+  </section>
+
+  <section id="training" class="tint" aria-labelledby="training-title">
+    <div class="section wrap">
+      <h2 id="training-title">Six-stage training</h2>
+      <p class="lead">We adapt the <span>Qwen3.6-35B-A3B</span> text backbone to block diffusion and train it to use tools across long interactions. Math and coding specialists then transfer their skills to a single model, SDAR2.</p>
+      <ol class="training-stages" aria-label="Training stages">
+        <li>
+          <span>Stage 1</span>
+          <h3>Block diffusion adaptation</h3>
+          <p>The model learns to predict masked tokens in blocks of 4, using 64K-token sequences from 11 domains.</p>
+        </li>
+        <li>
+          <span>Stage 2</span>
+          <h3>Agent fine-tuning</h3>
+          <p>With a 128K context window, the model learns to edit code, search the web, use tools, and manage memory.</p>
+        </li>
+        <li>
+          <span>Stage 3</span>
+          <h3>Block scaling</h3>
+          <p>We keep the training data and context length fixed and widen each block from 4 to 32 tokens for parallel prediction.</p>
+        </li>
+        <li>
+          <span>Stage 4</span>
+          <h3>Long-context training</h3>
+          <p>We extend context to 256K. Computational chemistry trajectories supply 90% of the tokens, with the rest drawn from Stage 2.</p>
+        </li>
+        <li>
+          <span>Stage 5</span>
+          <h3>Task specialization</h3>
+          <p>We train math and coding specialists with reinforcement learning. The shared model learns from verified corrections to tool calls.</p>
+        </li>
+        <li>
+          <span>Stage 6</span>
+          <h3>Multi-teacher distillation</h3>
+          <p>Each specialist scores the shared model’s predictions at every decoding step in its domain. Math and code carry equal weight.</p>
+        </li>
+      </ol>
+      <figure id="training-figure" class="bench-panel">
+        <img id="training-diagram" src="assets/sdar2_training_overview.svg" width="1280" height="594"
+             alt="The six training stages, with details of reinforcement learning, trajectory repair, and multi-teacher on-policy distillation.">
+      </figure>
+    </div>
+  </section>
+  <section id="usage" class="section wrap" aria-labelledby="usage-title">
+    <div class="usage-intro">
+      <h2 id="usage-title">Usage</h2>
+      <p class="lead">Send a math problem to an OpenAI-compatible chat server running SDAR2-35B-A3B.</p>
+      <p class="usage-note">This example assumes a local server on port 30000 with no authentication. Adjust the URL to match your deployment.</p>
+    </div>
+    <div class="terminal">
+      <div class="terminal-bar">
+        <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 6 6 6-6 6m9 0h7"/></svg>Bash</h3>
+        <button id="copy" type="button" aria-controls="command">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="8" y="8" width="13" height="13" rx="2"/>
+            <path d="M16 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h1"/>
+          </svg>
+          <span aria-live="polite">Copy</span>
+        </button>
+      </div>
+      <pre><code id="command"><span class="cmd">curl</span> http://localhost:30000/v1/chat/completions \
+  <span class="arg">-H</span> <span class="str">'Content-Type: application/json'</span> \
+  <span class="arg">-d</span> '{
+    "model": <span class="str">"SDAR2-35B-A3B"</span>,
+    "messages": [
+      {"role": "user", "content": "Solve 3x + 4 = 25."}
+    ]
+  }'</code></pre>
+    </div>
+  </section>
+  <section id="related-projects" class="tint" aria-labelledby="projects-title">
+    <div class="section wrap">
+      <h2 id="projects-title">Related projects</h2>
+      <div class="projects">
+        <a href="https://github.com/JetAstra/SDAR">
+          <span class="project-label">Diffusion language models</span>
+          <h3>SDAR</h3>
+          <p>SDAR generates text one block at a time and uses diffusion to refine tokens in parallel within each block.</p>
+        </a>
+        <a href="https://github.com/TsinghuaC3I/MARTI">
+          <span class="project-label">Multi-agent reinforcement learning</span>
+          <h3>MARTI</h3>
+          <p>MARTI uses reinforcement learning to train teams of language model agents to solve tasks together.</p>
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+<footer><div class="bar wrap"><a href="#overview" class="logo"><img src="assets/sdar_mark.svg" width="46" height="35" alt="">SDAR2</a><a href="assets/SDAR2-Technical-Report.pdf">Paper</a><a href="https://github.com/JetAstra/SDAR">GitHub</a></div></footer>
+</body>
+</html>

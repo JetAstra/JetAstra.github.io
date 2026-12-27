@@ -1,0 +1,1754 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SDAR2 · Causal Sampler Head</title>
+  <link rel="icon" type="image/svg+xml" sizes="any" href="assets/sdar_mark.svg">
+  <style>
+    :root {
+      --bg: #FAF9F7;
+      --surface: #FFFFFF;
+      --surface-tint: #F3F2EE;
+      --ink: #1D1F23;
+      --ink-2: #4D535D;
+      --ink-3: #636973;
+      --hairline: rgba(29, 31, 35, 0.085);
+      --hairline-strong: rgba(29, 31, 35, 0.15);
+      --accent: #26539C;
+      --accent-soft: rgba(38, 83, 156, 0.08);
+      --pine: #3B6E57;
+      --pine-soft: rgba(59, 110, 87, 0.12);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, "PingFang SC", sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .topbar {
+      border-bottom: 1px solid var(--hairline);
+      background: rgba(250, 249, 247, 0.94);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 11px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--ink-3);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-mark {
+      height: auto;
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      color: var(--ink);
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sep {
+      opacity: 0.4;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 5px 11px;
+      border-radius: 5px;
+      border: 1px solid var(--hairline-strong);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+    }
+
+    .btn:hover {
+      background: var(--surface-tint);
+      color: var(--ink);
+    }
+
+    .btn[aria-pressed="true"] {
+      background: var(--accent-soft);
+      border-color: rgba(38, 83, 156, 0.35);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .btn-pine {
+      background: var(--pine-soft);
+      border-color: rgba(59, 110, 87, 0.35);
+      color: #1F4736;
+      font-weight: 600;
+    }
+
+    .btn-pine:hover {
+      background: rgba(59, 110, 87, 0.18);
+      color: #163628;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background: #1D4382;
+      border-color: #1D4382;
+      color: #FFFFFF;
+    }
+
+    .page {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 18px 28px 44px;
+    }
+
+    .controls-card {
+      background: var(--surface);
+      border: 1px solid rgba(29, 31, 35, 0.08);
+      border-radius: 9px;
+      padding: 10px 16px;
+      margin: 0 auto 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-left, .ctrl-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-play {
+      width: 34px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid rgba(38, 83, 156, 0.3);
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .btn-play:hover {
+      background: rgba(38, 83, 156, 0.15);
+    }
+
+    .phase-chip {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 5px;
+      background: var(--surface-tint);
+      color: var(--ink-2);
+      min-width: 215px;
+    }
+
+    .scrubber-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 220px;
+      flex: 1;
+      max-width: 420px;
+    }
+
+    .scrubber {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .time-readout {
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-3);
+      min-width: 84px;
+      text-align: right;
+    }
+
+    .figure-frame {
+      background: var(--surface);
+      border: 1px solid rgba(29, 31, 35, 0.08);
+      border-radius: 10px;
+      padding: 12px;
+      margin: 0 auto;
+      transition: max-width 200ms ease;
+      overflow-x: auto;
+    }
+
+    .figure-frame.paper-width {
+      max-width: 800px;
+    }
+
+    #sdar2-sampler-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin: 0 auto;
+    }
+
+    .caption-card {
+      margin: 14px auto 0;
+      padding: 14px 22px;
+      background: var(--surface);
+      border: 1px solid rgba(29, 31, 35, 0.07);
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--ink-2);
+    }
+
+    .caption-card strong {
+      color: var(--ink);
+      font-weight: 650;
+    }
+
+    @page {
+      size: 1280px 680px;
+      margin: 0;
+    }
+
+    @media print {
+      html, body {
+        background: #FFFFFF !important;
+      }
+      .topbar, .controls-card, .caption-card {
+        display: none !important;
+      }
+      .page {
+        max-width: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .figure-frame {
+        max-width: none !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+      }
+      #sdar2-sampler-svg {
+        width: 1280px !important;
+        height: 680px !important;
+      }
+    }
+    /* The homepage embeds the animated comparison and its playback controls. */
+    .embedded {
+      --accent:#164be7;
+      --accent-soft:#e1edff;
+      --surface-tint:#ebf3ff;
+      --bg:white;
+      --font-sans:-apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    }
+    .embedded .topbar, .embedded .caption-card { display:none }
+    .embedded .page, .embedded .figure-frame {
+      margin:0;
+      padding:0;
+      border:0;
+      border-radius:0;
+      overflow:visible;
+    }
+    .embedded .controls-card {
+      margin:0;
+      height:56px;
+      padding:0 2%;
+      border:0;
+      border-radius:0;
+      background:#f1f6ff;
+      border-bottom:1px solid #d5e1f3;
+      flex-wrap:nowrap;
+    }
+    .embedded .scrubber-wrap { min-width:0; max-width:none }
+    .embedded .scrubber { min-width:0 }
+    .embedded .ctrl-left, .embedded .ctrl-right { flex-wrap:nowrap }
+    .embedded .phase-chip {
+      font-size:13px;
+      width:300px;
+      color:#37415b;
+      background:transparent;
+      padding:0;
+    }
+    .embedded .btn, .embedded .btn-play { height:32px; font-weight:600 }
+    .embedded .time-readout { font-size:12px; min-width:90px }
+    @media (max-width:780px) {
+      .embedded .phase-chip { display:none }
+      .embedded .controls-card { padding-inline:10px; gap:8px }
+      .embedded .ctrl-right { gap:4px }
+      .embedded .btn { padding:3px 7px }
+    }
+    @media (max-width:440px) {
+      .embedded .time-readout { display:none }
+    }
+  </style>
+  <script>
+    if (new URLSearchParams(location.search).has('embed')) {
+      document.documentElement.classList.add('embedded')
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img class="brand-mark" src="assets/sdar_mark.svg" width="36" height="27" alt="">
+        <span class="brand-name">SDAR2</span>
+        <span class="brand-sep">/</span>
+        <span>Four-token decoding with the causal sampler</span>
+      </div>
+
+      <div class="toolbar" role="toolbar" aria-label="Figure preview &amp; export controls">
+        <button class="btn" id="btn-full" type="button" aria-pressed="true">Full Width (1280 px)</button>
+        <button class="btn" id="btn-paper" type="button" aria-pressed="false">Compact (800 px)</button>
+        <button class="btn btn-pine" id="btn-lock-final" type="button" title="Pause on the final frame">Lock Final Frame</button>
+        <button class="btn" id="btn-svg-cur" type="button" title="Export whichever frame is currently shown">Export Current .SVG</button>
+        <button class="btn" id="btn-svg-final" type="button">Export Final .SVG</button>
+        <button class="btn btn-primary" id="btn-pdf" type="button">Print / Vector PDF (Final Frame)</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="controls-card" aria-label="60fps continuous animation controls">
+      <div class="ctrl-left">
+        <button class="btn-play" id="btn-play" type="button" aria-label="Play or pause animation" title="Play / Pause">
+          <svg id="icon-pause" width="12" height="12" viewBox="0 0 16 16" fill="currentColor">
+            <rect x="3.2" y="2.5" width="3.2" height="11" rx="0.8"></rect>
+            <rect x="9.6" y="2.5" width="3.2" height="11" rx="0.8"></rect>
+          </svg>
+          <svg id="icon-play" width="12" height="12" viewBox="0 0 16 16" fill="currentColor" style="display:none">
+            <polygon points="4,2.4 13.4,8 4,13.6"></polygon>
+          </svg>
+        </button>
+        <span class="phase-chip" id="phase-chip">Backbone passes · Standard 3, accelerated 1</span>
+      </div>
+
+      <div class="scrubber-wrap">
+        <input class="scrubber" id="scrubber" type="range" min="0" max="10000" step="10" value="0" aria-label="Continuous 60fps timeline">
+        <span class="time-readout" id="time-readout">0.00s / 10.0s</span>
+      </div>
+
+      <div class="ctrl-right" role="group" aria-label="Playback speed">
+        <button class="btn speed-btn" data-speed="0.6" type="button" aria-pressed="false">0.6×</button>
+        <button class="btn speed-btn" data-speed="1" type="button" aria-pressed="true">1.0×</button>
+        <button class="btn speed-btn" data-speed="1.5" type="button" aria-pressed="false">1.5×</button>
+      </div>
+    </section>
+
+    <div class="figure-frame" id="figure-frame">
+      <svg id="sdar2-sampler-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 680" width="1280" height="680" role="img" aria-label="SDAR2 Accelerated Decoding with Causal Sampler Head">
+  <defs>
+    <style>
+      .fig-bg { fill: #FFFFFF; }
+      .panel-card { fill: #FFFFFF; stroke: #D6D8DC; stroke-width: 1.2; }
+      .subfig-cap { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 500; fill: #1D1F23; letter-spacing: -0.005em; }
+      .sec-kicker { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 0.01em; }
+      .box-lbl { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 11.8px; font-weight: 650; fill: #1D1F23; }
+      .box-lbl-sm { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10.6px; font-weight: 600; fill: #1D1F23; }
+      .box-sub { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 9.4px; font-weight: 400; fill: #555B65; }
+      .tray-lbl { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 9.4px; font-weight: 600; fill: #636973; }
+      .tok-prompt { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10.5px; font-weight: 550; fill: #373C44; }
+      .tok-mask { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 9.6px; font-weight: 600; fill: #68707C; }
+      .tok-lbl { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 11px; font-weight: 650; }
+      .slot-pos { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 9px; font-weight: 600; fill: #68707C; }
+      .conf-num { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
+      .conf-num-sm { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 9.1px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+      .status-lbl { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 9.5px; font-weight: 650; }
+      .hint-lbl { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 8.6px; font-weight: 400; fill: #68707C; }
+      .ledger-hdr { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10.2px; font-weight: 650; fill: #373C44; }
+      .ledger-meta { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 9.6px; font-weight: 600; font-variant-numeric: tabular-nums; }
+      .pass-tag { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 8.8px; font-weight: 650; }
+      .math { font-family: "Times New Roman", Times, Georgia, serif; font-style: italic; font-weight: 400; }
+      .sub { font-size: 75%; }
+      .wire { fill: none; stroke: #3A3F47; stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; }
+      .wire-ochre { fill: none; stroke: #9A7344; stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; }
+      .wire-blue { fill: none; stroke: #26539C; stroke-width: 1.45; stroke-linecap: round; stroke-linejoin: round; }
+      .wire-loop { fill: none; stroke: #A5534B; stroke-width: 1.3; stroke-dasharray: 4.5,3; stroke-linecap: round; stroke-linejoin: round; }
+      .pkt-lbl { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 7.8px; font-weight: 700; fill: #FFFFFF; }
+    </style>
+
+    <clipPath id="clip-bb-a">
+      <rect x="76" y="120" width="526" height="34" rx="6"/>
+    </clipPath>
+    <clipPath id="clip-bb-b">
+      <rect x="706" y="120" width="526" height="34" rx="6"/>
+    </clipPath>
+    <clipPath id="clip-time-p1-a"><rect id="a-clip-p1-r" x="71" y="568" width="174" height="22" rx="3.5"/></clipPath>
+    <clipPath id="clip-time-p2-a"><rect id="a-clip-p2-r" x="249" y="568" width="174" height="22" rx="3.5"/></clipPath>
+    <clipPath id="clip-time-p3-a"><rect id="a-clip-p3-r" x="427" y="568" width="174" height="22" rx="3.5"/></clipPath>
+    <clipPath id="clip-time-p1-b"><rect id="b-clip-p1-r" x="701" y="568" width="174" height="22" rx="3.5"/></clipPath>
+    <clipPath id="clip-time-saved-b"><rect id="b-clip-saved-r" x="955" y="568" width="276" height="22" rx="3.5"/></clipPath>
+
+    <marker id="arr-ink" viewBox="0 0 8 8" refX="7.0" refY="4" markerWidth="6.6" markerHeight="6.6" orient="auto-start-reverse">
+      <path d="M 0.6 1.0 L 7.4 4 L 0.6 7.0 L 2.1 4 Z" fill="#3A3F47"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 8 8" refX="7.0" refY="4" markerWidth="6.6" markerHeight="6.6" orient="auto-start-reverse">
+      <path d="M 0.6 1.0 L 7.4 4 L 0.6 7.0 L 2.1 4 Z" fill="#9A7344"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 8 8" refX="7.0" refY="4" markerWidth="7.0" markerHeight="7.0" orient="auto-start-reverse">
+      <path d="M 0.6 1.0 L 7.4 4 L 0.6 7.0 L 2.1 4 Z" fill="#26539C"/>
+    </marker>
+    <marker id="arr-clay" viewBox="0 0 8 8" refX="7.0" refY="4" markerWidth="7.0" markerHeight="7.0" orient="auto-start-reverse">
+      <path d="M 0.6 1.0 L 7.4 4 L 0.6 7.0 L 2.1 4 Z" fill="#A5534B"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1280" height="680" class="fig-bg"/>
+
+  <!-- ======================================================================= -->
+  <!-- PANEL (a): NAIVE BLOCK-DIFFUSION DECODING                               -->
+  <!-- ======================================================================= -->
+  <g id="panel-a">
+    <rect x="24" y="18" width="602" height="614" rx="8" class="panel-card"/>
+
+    <!-- Top-Right Backbone Forward Counter Badge -->
+    <rect id="a-pass-pill-bg" x="444" y="28" width="166" height="22" rx="4.5" fill="#FAF1F0" stroke="#D9A7A1" stroke-width="1"/>
+    <text id="a-pass-pill-txt" x="527" y="42.6" text-anchor="middle" class="sec-kicker" fill="#8F3D36">Backbone Forwards: 3×</text>
+
+    <!-- Band 1: Prompt Prefix + Current Block (B = 4) -->
+    <text x="154" y="61" text-anchor="middle" class="tray-lbl">Prompt</text>
+    <rect x="76" y="71" width="48" height="26" rx="4" fill="#F3F2EE" stroke="#C5C9D1" stroke-width="1"/>
+    <text x="100" y="87.5" text-anchor="middle" class="tok-prompt">The</text>
+    <rect x="130" y="71" width="48" height="26" rx="4" fill="#F3F2EE" stroke="#C5C9D1" stroke-width="1"/>
+    <text x="154" y="87.5" text-anchor="middle" class="tok-prompt">agent</text>
+    <rect x="184" y="71" width="48" height="26" rx="4" fill="#F3F2EE" stroke="#C5C9D1" stroke-width="1"/>
+    <text x="208" y="87.5" text-anchor="middle" class="tok-prompt">solves</text>
+
+    <text x="378" y="61" text-anchor="middle" class="tray-lbl" fill="#26539C">Current Block (<tspan class="math">B</tspan> = 4)</text>
+    <rect x="246" y="66" width="356" height="36" rx="5.5" fill="#F7F9FD" stroke="#B5C7E6" stroke-width="1" stroke-dasharray="3.5,2.5"/>
+    <rect id="a-in-bg-0" x="255" y="71" width="76" height="26" rx="4" fill="#F3F3F1" stroke="#9FA6B2" stroke-width="1.05" stroke-dasharray="3,2"/>
+    <text id="a-in-txt-0" x="293" y="87.5" text-anchor="middle" class="tok-mask">[MASK]</text>
+    <rect id="a-in-bg-1" x="342" y="71" width="76" height="26" rx="4" fill="#F3F3F1" stroke="#9FA6B2" stroke-width="1.05" stroke-dasharray="3,2"/>
+    <text id="a-in-txt-1" x="380" y="87.5" text-anchor="middle" class="tok-mask">[MASK]</text>
+    <rect id="a-in-bg-2" x="429" y="71" width="76" height="26" rx="4" fill="#F3F3F1" stroke="#9FA6B2" stroke-width="1.05" stroke-dasharray="3,2"/>
+    <text id="a-in-txt-2" x="467" y="87.5" text-anchor="middle" class="tok-mask">[MASK]</text>
+    <rect id="a-in-bg-3" x="516" y="71" width="76" height="26" rx="4" fill="#F3F3F1" stroke="#9FA6B2" stroke-width="1.05" stroke-dasharray="3,2"/>
+    <text id="a-in-txt-3" x="554" y="87.5" text-anchor="middle" class="tok-mask">[MASK]</text>
+
+    <!-- Band 2: Compact Frozen SDAR2 Backbone Bar with smooth forward sweep wave -->
+    <line x1="154" y1="97" x2="154" y2="119" class="wire" marker-end="url(#arr-ink)"/>
+    <line x1="424" y1="102" x2="424" y2="119" class="wire" marker-end="url(#arr-ink)"/>
+    <rect id="a-backbone" x="76" y="120" width="526" height="34" rx="6" fill="#EBF1FA" stroke="#26539C" stroke-width="1.35"/>
+    <g clip-path="url(#clip-bb-a)">
+      <rect id="a-bb-wave" x="76" y="120" width="0" height="34" fill="#CFE0F8" opacity="0"/>
+    </g>
+    <rect x="76" y="120" width="526" height="34" rx="6" fill="none" stroke="#26539C" stroke-width="1.35"/>
+    <text x="339" y="141" text-anchor="middle" class="box-lbl" fill="#1B3D75">Frozen SDAR2 Backbone</text>
+
+    <!-- Band 3: Independent Marginal Readout -->
+    <rect x="92" y="182" width="492" height="72" rx="6" fill="#FAF9F7" stroke="#AEB5C0" stroke-width="1.15" stroke-dasharray="4.5,3"/>
+    <rect x="155" y="173" width="110" height="18" rx="4" fill="#EAECEF" stroke="#AEB5C0" stroke-width="0.95"/>
+    <text x="210" y="185.3" text-anchor="middle" class="sec-kicker" fill="#373C44" font-size="9.4">Marginal Readout</text>
+    <rect x="283" y="173" width="110" height="18" rx="4" fill="#FFFFFF" stroke="#C5C9D1" stroke-width="0.9"/>
+    <text x="338" y="185.3" text-anchor="middle" class="box-sub" font-size="8.9" fill="#555B65">No intra-block <tspan class="math">y</tspan><tspan class="sub" dy="1.8">&lt;i</tspan><tspan dy="-1.8"></tspan></text>
+
+    <line x1="146" y1="154" x2="146" y2="200" class="wire-ochre" marker-end="url(#arr-ochre)"/>
+    <line x1="274" y1="154" x2="274" y2="200" class="wire-ochre" marker-end="url(#arr-ochre)"/>
+    <line x1="402" y1="154" x2="402" y2="200" class="wire-ochre" marker-end="url(#arr-ochre)"/>
+    <line x1="530" y1="154" x2="530" y2="200" class="wire-ochre" marker-end="url(#arr-ochre)"/>
+
+    <rect x="113" y="201" width="66" height="26" rx="4" fill="#F8F2EA" stroke="#B9976B" stroke-width="1.15"/>
+    <text x="146" y="217.5" text-anchor="middle" class="box-lbl-sm" fill="#5C4020">Anchor <tspan class="math">z</tspan><tspan class="sub" dy="2">0</tspan><tspan dy="-2"></tspan></text>
+
+    <rect x="241" y="201" width="66" height="26" rx="4" fill="#F8F2EA" stroke="#B9976B" stroke-width="1.15"/>
+    <text x="274" y="217.5" text-anchor="middle" class="box-lbl-sm" fill="#5C4020">Anchor <tspan class="math">z</tspan><tspan class="sub" dy="2">1</tspan><tspan dy="-2"></tspan></text>
+
+    <rect x="369" y="201" width="66" height="26" rx="4" fill="#F8F2EA" stroke="#B9976B" stroke-width="1.15"/>
+    <text x="402" y="217.5" text-anchor="middle" class="box-lbl-sm" fill="#5C4020">Anchor <tspan class="math">z</tspan><tspan class="sub" dy="2">2</tspan><tspan dy="-2"></tspan></text>
+
+    <rect x="497" y="201" width="66" height="26" rx="4" fill="#F8F2EA" stroke="#B9976B" stroke-width="1.15"/>
+    <text x="530" y="217.5" text-anchor="middle" class="box-lbl-sm" fill="#5C4020">Anchor <tspan class="math">z</tspan><tspan class="sub" dy="2">3</tspan><tspan dy="-2"></tspan></text>
+
+    <line x1="146" y1="227" x2="146" y2="307" class="wire-ochre" marker-end="url(#arr-ochre)"/>
+    <line x1="274" y1="227" x2="274" y2="307" class="wire-ochre" marker-end="url(#arr-ochre)"/>
+    <line x1="402" y1="227" x2="402" y2="307" class="wire-ochre" marker-end="url(#arr-ochre)"/>
+    <line x1="530" y1="227" x2="530" y2="307" class="wire-ochre" marker-end="url(#arr-ochre)"/>
+
+    <!-- Band 4: Confidence Gate & Token Resolution Cards -->
+    
+      <g id="a-slot-0">
+        <rect id="a-card-bg-0" x="100.0" y="308.0" width="92.0" height="118.0" rx="5.5"
+              fill="#F6FBF8" stroke="#7BB096" stroke-width="1.15"/>
+        <text x="108.0" y="323.0" class="slot-pos">pos 0</text>
+        <text id="a-conf-txt-0" x="184.0" y="323.0" text-anchor="end"
+              class="conf-num" fill="#234B3A">0.93</text>
+
+        <!-- Confidence track & fill -->
+        <rect x="108.0" y="332.0" width="76.0" height="9.0" rx="2.5" fill="#EAEAE5"/>
+        <rect id="a-bar-fill-0" x="108.0" y="332.0" width="70.7" height="9.0" rx="2.5" fill="#3B6E57"/>
+        <line x1="167.3" y1="329.0" x2="167.3" y2="344.0"
+              stroke="#363B42" stroke-width="1.05" stroke-dasharray="2,1.5"/>
+        <text x="167.3" y="351.5" text-anchor="middle" class="math" font-size="9.2" fill="#4D535D">τ</text>
+
+        <text id="a-status-0" x="146.0" y="366.0" text-anchor="middle"
+              class="status-lbl" fill="#234B3A">✓ Accept</text>
+
+        <!-- Token pill -->
+        <rect id="a-tok-bg-0" x="108.0" y="375.0" width="76.0" height="26" rx="4"
+              fill="#ECF5F0" stroke="#3B6E57" stroke-width="1.2"/>
+        <text id="a-tok-txt-0" x="146.0" y="392.0" text-anchor="middle"
+              class="tok-lbl" fill="#1F4736">complex</text>
+        <text id="a-hint-0" x="146.0" y="416.0" text-anchor="middle"
+              class="hint-lbl">seed committed</text>
+      </g>
+
+      <g id="a-slot-1">
+        <rect id="a-card-bg-1" x="228.0" y="308.0" width="92.0" height="118.0" rx="5.5"
+              fill="#FCF8F7" stroke="#D8B3AE" stroke-width="1.15"/>
+        <text x="236.0" y="323.0" class="slot-pos">pos 1</text>
+        <text id="a-conf-txt-1" x="312.0" y="323.0" text-anchor="end"
+              class="conf-num" fill="#9E473F">0.48</text>
+
+        <!-- Confidence track & fill -->
+        <rect x="236.0" y="332.0" width="76.0" height="9.0" rx="2.5" fill="#EAEAE5"/>
+        <rect id="a-bar-fill-1" x="236.0" y="332.0" width="36.5" height="9.0" rx="2.5" fill="#C47A72"/>
+        <line x1="295.3" y1="329.0" x2="295.3" y2="344.0"
+              stroke="#363B42" stroke-width="1.05" stroke-dasharray="2,1.5"/>
+        <text x="295.3" y="351.5" text-anchor="middle" class="math" font-size="9.2" fill="#4D535D">τ</text>
+
+        <text id="a-status-1" x="274.0" y="366.0" text-anchor="middle"
+              class="status-lbl" fill="#9E473F">↺ Re-mask</text>
+
+        <!-- Token pill -->
+        <rect id="a-tok-bg-1" x="236.0" y="375.0" width="76.0" height="26" rx="4"
+              fill="#F5F4F1" stroke="#AEB4BE" stroke-width="1.2" stroke-dasharray="3,2.2"/>
+        <text id="a-tok-txt-1" x="274.0" y="392.0" text-anchor="middle"
+              class="tok-lbl" fill="#636973">[MASK]</text>
+        <text id="a-hint-1" x="274.0" y="416.0" text-anchor="middle"
+              class="hint-lbl">marginal < τ</text>
+      </g>
+
+      <g id="a-slot-2">
+        <rect id="a-card-bg-2" x="356.0" y="308.0" width="92.0" height="118.0" rx="5.5"
+              fill="#FCF8F7" stroke="#D8B3AE" stroke-width="1.15"/>
+        <text x="364.0" y="323.0" class="slot-pos">pos 2</text>
+        <text id="a-conf-txt-2" x="440.0" y="323.0" text-anchor="end"
+              class="conf-num" fill="#9E473F">0.35</text>
+
+        <!-- Confidence track & fill -->
+        <rect x="364.0" y="332.0" width="76.0" height="9.0" rx="2.5" fill="#EAEAE5"/>
+        <rect id="a-bar-fill-2" x="364.0" y="332.0" width="26.6" height="9.0" rx="2.5" fill="#C47A72"/>
+        <line x1="423.3" y1="329.0" x2="423.3" y2="344.0"
+              stroke="#363B42" stroke-width="1.05" stroke-dasharray="2,1.5"/>
+        <text x="423.3" y="351.5" text-anchor="middle" class="math" font-size="9.2" fill="#4D535D">τ</text>
+
+        <text id="a-status-2" x="402.0" y="366.0" text-anchor="middle"
+              class="status-lbl" fill="#9E473F">↺ Re-mask</text>
+
+        <!-- Token pill -->
+        <rect id="a-tok-bg-2" x="364.0" y="375.0" width="76.0" height="26" rx="4"
+              fill="#F5F4F1" stroke="#AEB4BE" stroke-width="1.2" stroke-dasharray="3,2.2"/>
+        <text id="a-tok-txt-2" x="402.0" y="392.0" text-anchor="middle"
+              class="tok-lbl" fill="#636973">[MASK]</text>
+        <text id="a-hint-2" x="402.0" y="416.0" text-anchor="middle"
+              class="hint-lbl">marginal < τ</text>
+      </g>
+
+      <g id="a-slot-3">
+        <rect id="a-card-bg-3" x="484.0" y="308.0" width="92.0" height="118.0" rx="5.5"
+              fill="#FCF8F7" stroke="#D8B3AE" stroke-width="1.15"/>
+        <text x="492.0" y="323.0" class="slot-pos">pos 3</text>
+        <text id="a-conf-txt-3" x="568.0" y="323.0" text-anchor="end"
+              class="conf-num" fill="#9E473F">0.26</text>
+
+        <!-- Confidence track & fill -->
+        <rect x="492.0" y="332.0" width="76.0" height="9.0" rx="2.5" fill="#EAEAE5"/>
+        <rect id="a-bar-fill-3" x="492.0" y="332.0" width="19.8" height="9.0" rx="2.5" fill="#C47A72"/>
+        <line x1="551.3" y1="329.0" x2="551.3" y2="344.0"
+              stroke="#363B42" stroke-width="1.05" stroke-dasharray="2,1.5"/>
+        <text x="551.3" y="351.5" text-anchor="middle" class="math" font-size="9.2" fill="#4D535D">τ</text>
+
+        <text id="a-status-3" x="530.0" y="366.0" text-anchor="middle"
+              class="status-lbl" fill="#9E473F">↺ Re-mask</text>
+
+        <!-- Token pill -->
+        <rect id="a-tok-bg-3" x="492.0" y="375.0" width="76.0" height="26" rx="4"
+              fill="#F5F4F1" stroke="#AEB4BE" stroke-width="1.2" stroke-dasharray="3,2.2"/>
+        <text id="a-tok-txt-3" x="530.0" y="392.0" text-anchor="middle"
+              class="tok-lbl" fill="#636973">[MASK]</text>
+        <text id="a-hint-3" x="530.0" y="416.0" text-anchor="middle"
+              class="hint-lbl">marginal < τ</text>
+      </g>
+
+    <!-- Orthogonal Feedback Loop for Re-masked (< tau) Slots -->
+    <g id="a-remask-loop">
+      <line id="a-drop-1" x1="274" y1="426" x2="274" y2="442" class="wire-loop"/>
+      <line id="a-drop-2" x1="402" y1="426" x2="402" y2="442" class="wire-loop"/>
+      <line id="a-drop-3" x1="530" y1="426" x2="530" y2="442" class="wire-loop"/>
+      <path id="a-loop-path" d="M 530 442 L 54 442 Q 46 442 46 434 L 46 47 Q 46 39 54 39 L 284 39 Q 292 39 292 47 L 292 65"
+            class="wire-loop" marker-end="url(#arr-clay)"/>
+      <rect x="36" y="198" width="20" height="122" rx="4" fill="#FAF1F0" stroke="#D9A7A1" stroke-width="0.95"/>
+      <text transform="translate(49.5, 259) rotate(-90)" text-anchor="middle" class="pass-tag" fill="#8F3D36">Re-mask &amp; Repeat</text>
+    </g>
+
+    <!-- Band 5: Bottom Output Sequence & Multi-Pass Compute Timeline -->
+    <line x1="68" y1="456" x2="604" y2="456" stroke="#E4E6EB" stroke-width="1"/>
+    <text x="68" y="473" class="ledger-hdr">Generated Output</text>
+    <text id="a-out-summary" x="604" y="473" text-anchor="end" class="ledger-meta" fill="#8F3D36">4 tokens across 3 Backbone Passes</text>
+
+    <rect x="68" y="482" width="44" height="25" rx="3.5" fill="#F3F2EE" stroke="#CFD3DA" stroke-width="0.95"/>
+    <text x="90" y="498" text-anchor="middle" class="tok-prompt" font-size="10">The</text>
+    <rect x="116" y="482" width="46" height="25" rx="3.5" fill="#F3F2EE" stroke="#CFD3DA" stroke-width="0.95"/>
+    <text x="139" y="498" text-anchor="middle" class="tok-prompt" font-size="10">agent</text>
+    <rect x="166" y="482" width="48" height="25" rx="3.5" fill="#F3F2EE" stroke="#CFD3DA" stroke-width="0.95"/>
+    <text x="190" y="498" text-anchor="middle" class="tok-prompt" font-size="10">solves</text>
+
+    <g id="a-out-tok-0">
+      <rect x="226" y="482" width="88" height="25" rx="4" fill="#EBF1FA" stroke="#26539C" stroke-width="1.15"/>
+      <text x="270" y="498" text-anchor="middle" class="tok-lbl" font-size="10.5" fill="#1B3D75">complex</text>
+      <rect x="226" y="512" width="88" height="16" rx="3" fill="#EBF1FA"/>
+      <text x="270" y="523" text-anchor="middle" class="pass-tag" fill="#1B3D75">Pass #1</text>
+    </g>
+    <g id="a-out-tok-1">
+      <rect x="322" y="482" width="88" height="25" rx="4" fill="#F8F2EA" stroke="#B9976B" stroke-width="1.15"/>
+      <text x="366" y="498" text-anchor="middle" class="tok-lbl" font-size="10.5" fill="#5C4020">tasks</text>
+      <rect x="322" y="512" width="88" height="16" rx="3" fill="#F8F2EA"/>
+      <text x="366" y="523" text-anchor="middle" class="pass-tag" fill="#5C4020">Pass #2</text>
+    </g>
+    <g id="a-out-tok-23">
+      <rect id="a-out-bg-2" x="418" y="482" width="88" height="25" rx="4" fill="#F2EEF6" stroke="#6D5E78" stroke-width="1.15"/>
+      <text id="a-out-txt-2" x="462" y="498" text-anchor="middle" class="tok-lbl" font-size="10.5" fill="#463950">in</text>
+      <rect id="a-out-bg-3" x="514" y="482" width="90" height="25" rx="4" fill="#F2EEF6" stroke="#6D5E78" stroke-width="1.15"/>
+      <text id="a-out-txt-3" x="559" y="498" text-anchor="middle" class="tok-lbl" font-size="10.5" fill="#463950">parallel</text>
+      <rect x="418" y="512" width="186" height="16" rx="3" fill="#F2EEF6"/>
+      <text x="511" y="523" text-anchor="middle" class="pass-tag" fill="#463950">Pass #3</text>
+    </g>
+
+    <!-- Compute Timeline Bar (continuous smooth clip growth during playback) -->
+    <text x="68" y="555" class="ledger-hdr">Compute Timeline</text>
+    <text x="604" y="555" text-anchor="end" class="ledger-meta" fill="#636973">1.33 tokens / backbone pass</text>
+    <rect x="68" y="565" width="536" height="28" rx="5" fill="#F5F5F3" stroke="#D6D8DC" stroke-width="1"/>
+    <g id="a-time-p1" clip-path="url(#clip-time-p1-a)">
+      <rect x="71" y="568" width="174" height="22" rx="3.5" fill="#DCE6F7" stroke="#26539C" stroke-width="1"/>
+      <text x="158" y="582.5" text-anchor="middle" class="pass-tag" fill="#1B3D75">Backbone Pass #1</text>
+    </g>
+    <g id="a-time-p2" clip-path="url(#clip-time-p2-a)">
+      <rect x="249" y="568" width="174" height="22" rx="3.5" fill="#F4E8D8" stroke="#B9976B" stroke-width="1"/>
+      <text x="336" y="582.5" text-anchor="middle" class="pass-tag" fill="#5C4020">Backbone Pass #2</text>
+    </g>
+    <g id="a-time-p3" clip-path="url(#clip-time-p3-a)">
+      <rect x="427" y="568" width="174" height="22" rx="3.5" fill="#EAE3F0" stroke="#6D5E78" stroke-width="1"/>
+      <text x="514" y="582.5" text-anchor="middle" class="pass-tag" fill="#463950">Backbone Pass #3</text>
+    </g>
+    <text x="336" y="612" text-anchor="middle" class="box-sub">Repeated full-backbone passes required to resolve intra-block dependencies</text>
+
+    <!-- Transient 60fps Signal Packets & Directional Wire Pulses on Left (hidden on Final Paper Frame) -->
+    <g id="a-packets" opacity="0">
+      <!-- Travelling highlight pulse along Re-mask loop -->
+      <path id="a-loop-pulse" d="M 530 442 L 54 442 Q 46 442 46 434 L 46 47 Q 46 39 54 39 L 284 39 Q 292 39 292 47 L 292 65"
+            fill="none" stroke="#C04A40" stroke-width="2.4" stroke-linecap="round" opacity="0"/>
+      <circle id="a-pkt-in-0" cx="154" cy="97" r="4.0" fill="#26539C" stroke="#FFFFFF" stroke-width="1.3"/>
+      <circle id="a-pkt-in-1" cx="424" cy="102" r="4.0" fill="#26539C" stroke="#FFFFFF" stroke-width="1.3"/>
+      <circle id="a-pkt-anc-0" cx="146" cy="154" r="4.1" fill="#9A7344" stroke="#FFFFFF" stroke-width="1.3"/>
+      <circle id="a-pkt-anc-1" cx="274" cy="154" r="4.1" fill="#9A7344" stroke="#FFFFFF" stroke-width="1.3"/>
+      <circle id="a-pkt-anc-2" cx="402" cy="154" r="4.1" fill="#9A7344" stroke="#FFFFFF" stroke-width="1.3"/>
+      <circle id="a-pkt-anc-3" cx="530" cy="154" r="4.1" fill="#9A7344" stroke="#FFFFFF" stroke-width="1.3"/>
+      <!-- Convoy of 3 staggered [MASK] capsules flowing along the Re-mask & Repeat arrow -->
+      <g id="a-pkt-loop-0" opacity="0">
+        <rect x="-17" y="-8" width="34" height="16" rx="8" fill="#A5534B" stroke="#FFFFFF" stroke-width="1.25"/>
+        <text x="0" y="2.8" text-anchor="middle" class="pkt-lbl">MASK</text>
+      </g>
+      <g id="a-pkt-loop-1" opacity="0">
+        <rect x="-17" y="-8" width="34" height="16" rx="8" fill="#B86259" stroke="#FFFFFF" stroke-width="1.25"/>
+        <text x="0" y="2.8" text-anchor="middle" class="pkt-lbl">MASK</text>
+      </g>
+      <g id="a-pkt-loop-2" opacity="0">
+        <rect x="-17" y="-8" width="34" height="16" rx="8" fill="#C9776F" stroke="#FFFFFF" stroke-width="1.2"/>
+        <text x="0" y="2.8" text-anchor="middle" class="pkt-lbl">MASK</text>
+      </g>
+      <!-- Accepted token capsule flowing down into Generated Output -->
+      <g id="a-pkt-out" opacity="0">
+        <rect id="a-pkt-out-bg" x="-22" y="-8.5" width="44" height="17" rx="8.5" fill="#3B6E57" stroke="#FFFFFF" stroke-width="1.25"/>
+        <text id="a-pkt-out-txt" x="0" y="3" text-anchor="middle" class="pkt-lbl">complex</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- ======================================================================= -->
+  <!-- PANEL (b): ACCELERATED DECODING WITH CAUSAL SAMPLER HEAD                -->
+  <!-- ======================================================================= -->
+  <g id="panel-b">
+    <rect x="654" y="18" width="602" height="614" rx="8" class="panel-card"/>
+
+    <!-- Top-Right Backbone Forward Counter Badge -->
+    <rect id="b-pass-pill-bg" x="1074" y="28" width="166" height="22" rx="4.5" fill="#ECF5F0" stroke="#8CC0A6" stroke-width="1.05"/>
+    <text id="b-pass-pill-txt" x="1157" y="42.6" text-anchor="middle" class="sec-kicker" fill="#234B3A">Backbone Forwards: 1×</text>
+
+    <!-- Band 1: Prompt Prefix + Current Block (B = 4) -->
+    <text x="784" y="61" text-anchor="middle" class="tray-lbl">Prompt</text>
+    <rect x="706" y="71" width="48" height="26" rx="4" fill="#F3F2EE" stroke="#C5C9D1" stroke-width="1"/>
+    <text x="730" y="87.5" text-anchor="middle" class="tok-prompt">The</text>
+    <rect x="760" y="71" width="48" height="26" rx="4" fill="#F3F2EE" stroke="#C5C9D1" stroke-width="1"/>
+    <text x="784" y="87.5" text-anchor="middle" class="tok-prompt">agent</text>
+    <rect x="814" y="71" width="48" height="26" rx="4" fill="#F3F2EE" stroke="#C5C9D1" stroke-width="1"/>
+    <text x="838" y="87.5" text-anchor="middle" class="tok-prompt">solves</text>
+
+    <text x="996" y="61" text-anchor="middle" class="tray-lbl" fill="#26539C">Current Block (<tspan class="math">B</tspan> = 4)</text>
+    <rect x="876" y="66" width="356" height="36" rx="5.5" fill="#F7F9FD" stroke="#B5C7E6" stroke-width="1" stroke-dasharray="3.5,2.5"/>
+    <rect x="885" y="71" width="76" height="26" rx="4" fill="#F3F3F1" stroke="#9FA6B2" stroke-width="1.05" stroke-dasharray="3,2"/>
+    <text x="923" y="87.5" text-anchor="middle" class="tok-mask">[MASK]</text>
+    <rect x="972" y="71" width="76" height="26" rx="4" fill="#F3F3F1" stroke="#9FA6B2" stroke-width="1.05" stroke-dasharray="3,2"/>
+    <text x="1010" y="87.5" text-anchor="middle" class="tok-mask">[MASK]</text>
+    <rect x="1059" y="71" width="76" height="26" rx="4" fill="#F3F3F1" stroke="#9FA6B2" stroke-width="1.05" stroke-dasharray="3,2"/>
+    <text x="1097" y="87.5" text-anchor="middle" class="tok-mask">[MASK]</text>
+    <rect x="1146" y="71" width="76" height="26" rx="4" fill="#F3F3F1" stroke="#9FA6B2" stroke-width="1.05" stroke-dasharray="3,2"/>
+    <text x="1184" y="87.5" text-anchor="middle" class="tok-mask">[MASK]</text>
+
+    <!-- Band 2: Compact Frozen SDAR2 Backbone Bar with smooth forward sweep wave -->
+    <line x1="784" y1="97" x2="784" y2="119" class="wire" marker-end="url(#arr-ink)"/>
+    <line x1="1054" y1="102" x2="1054" y2="119" class="wire" marker-end="url(#arr-ink)"/>
+    <rect id="b-backbone" x="706" y="120" width="526" height="34" rx="6" fill="#EBF1FA" stroke="#26539C" stroke-width="1.35"/>
+    <g clip-path="url(#clip-bb-b)">
+      <rect id="b-bb-wave" x="706" y="120" width="0" height="34" fill="#CFE0F8" opacity="0"/>
+    </g>
+    <rect x="706" y="120" width="526" height="34" rx="6" fill="none" stroke="#26539C" stroke-width="1.35"/>
+    <text x="969" y="141" text-anchor="middle" class="box-lbl" fill="#1B3D75">Frozen SDAR2 Backbone</text>
+
+    <!-- Band 3: Native Seed (pos 0) + Causal Sampler Head (pos 1..3) -->
+    <line x1="776" y1="154" x2="776" y2="200" class="wire-ochre" marker-end="url(#arr-ochre)"/>
+    <rect x="743" y="201" width="66" height="26" rx="4" fill="#F8F2EA" stroke="#B9976B" stroke-width="1.15"/>
+    <text x="776" y="217.5" text-anchor="middle" class="box-lbl-sm" fill="#5C4020">Anchor <tspan class="math">z</tspan><tspan class="sub" dy="2">0</tspan><tspan dy="-2"></tspan></text>
+    <line x1="776" y1="227" x2="776" y2="307" class="wire-ochre" marker-end="url(#arr-ochre)"/>
+
+    <!-- Causal Sampler Head Container across pos 1..3 -->
+    <rect x="852" y="182" width="344" height="70" rx="6" fill="#F4F7FC" stroke="#26539C" stroke-width="1.35" stroke-dasharray="5,3"/>
+    <rect x="950" y="173" width="116" height="18" rx="4" fill="#26539C"/>
+    <text x="1008" y="185.3" text-anchor="middle" class="sec-kicker" fill="#FFFFFF" font-size="9.2">Causal Sampler Head</text>
+
+    <g id="b-head-1">
+      <rect id="b-head-rect-1" x="863" y="200" width="70" height="36" rx="4.5" fill="#FFFFFF" stroke="#26539C" stroke-width="1.25"/>
+      <text x="898" y="215" text-anchor="middle" class="box-lbl-sm" font-size="10" fill="#1B3D75">Sampler</text>
+      <text x="898" y="229" text-anchor="middle" class="box-sub" font-size="9" fill="#26539C">Δ<tspan class="math">z</tspan><tspan class="sub" dy="1.8">1</tspan><tspan dy="-1.8"></tspan> (<tspan class="math">y</tspan><tspan class="sub" dy="1.8">0</tspan><tspan dy="-1.8">)</tspan></text>
+      <line x1="898" y1="236" x2="898" y2="268" class="wire-blue" marker-end="url(#arr-blue)"/>
+    </g>
+    <g id="b-head-2">
+      <rect id="b-head-rect-2" x="991" y="200" width="70" height="36" rx="4.5" fill="#FFFFFF" stroke="#26539C" stroke-width="1.25"/>
+      <text x="1026" y="215" text-anchor="middle" class="box-lbl-sm" font-size="10" fill="#1B3D75">Sampler</text>
+      <text x="1026" y="229" text-anchor="middle" class="box-sub" font-size="9" fill="#26539C">Δ<tspan class="math">z</tspan><tspan class="sub" dy="1.8">2</tspan><tspan dy="-1.8"></tspan> (<tspan class="math">y</tspan><tspan class="sub" dy="1.8">&lt;2</tspan><tspan dy="-1.8">)</tspan></text>
+      <line x1="1026" y1="236" x2="1026" y2="268" class="wire-blue" marker-end="url(#arr-blue)"/>
+    </g>
+    <g id="b-head-3">
+      <rect id="b-head-rect-3" x="1119" y="200" width="70" height="36" rx="4.5" fill="#FFFFFF" stroke="#26539C" stroke-width="1.25"/>
+      <text x="1154" y="215" text-anchor="middle" class="box-lbl-sm" font-size="10" fill="#1B3D75">Sampler</text>
+      <text x="1154" y="229" text-anchor="middle" class="box-sub" font-size="9" fill="#26539C">Δ<tspan class="math">z</tspan><tspan class="sub" dy="1.8">3</tspan><tspan dy="-1.8"></tspan> (<tspan class="math">y</tspan><tspan class="sub" dy="1.8">&lt;3</tspan><tspan dy="-1.8">)</tspan></text>
+      <line x1="1154" y1="236" x2="1154" y2="268" class="wire-blue" marker-end="url(#arr-blue)"/>
+    </g>
+
+    <!-- Disjoint Right-Side Anchor Logit Wires z_1, z_2, z_3 -> (+) -->
+    <path id="b-anc-path-1" d="M 944 154 L 944 272 Q 944 278 938 278 L 908 278" class="wire-ochre" marker-end="url(#arr-ochre)"/>
+    <text x="939" y="168" text-anchor="end" class="math" font-size="11" fill="#7C582B">z<tspan class="sub" font-style="normal" dy="2">1</tspan><tspan dy="-2"></tspan></text>
+
+    <path id="b-anc-path-2" d="M 1072 154 L 1072 272 Q 1072 278 1066 278 L 1036 278" class="wire-ochre" marker-end="url(#arr-ochre)"/>
+    <text x="1077" y="168" text-anchor="start" class="math" font-size="11" fill="#7C582B">z<tspan class="sub" font-style="normal" dy="2">2</tspan><tspan dy="-2"></tspan></text>
+
+    <path id="b-anc-path-3" d="M 1204 154 L 1204 272 Q 1204 278 1198 278 L 1164 278" class="wire-ochre" marker-end="url(#arr-ochre)"/>
+    <text x="1210" y="168" text-anchor="start" class="math" font-size="11" fill="#7C582B">z<tspan class="sub" font-style="normal" dy="2">3</tspan><tspan dy="-2"></tspan></text>
+
+    <g id="b-plus-1"><circle cx="898.0" cy="278.0" r="8.5" fill="#FFFFFF" stroke="#26539C" stroke-width="1.3"/><line x1="893.6" y1="278.0" x2="902.4" y2="278.0" stroke="#26539C" stroke-width="1.3"/><line x1="898.0" y1="273.6" x2="898.0" y2="282.4" stroke="#26539C" stroke-width="1.3"/></g>
+    <g id="b-plus-2"><circle cx="1026.0" cy="278.0" r="8.5" fill="#FFFFFF" stroke="#26539C" stroke-width="1.3"/><line x1="1021.6" y1="278.0" x2="1030.4" y2="278.0" stroke="#26539C" stroke-width="1.3"/><line x1="1026.0" y1="273.6" x2="1026.0" y2="282.4" stroke="#26539C" stroke-width="1.3"/></g>
+    <g id="b-plus-3"><circle cx="1154.0" cy="278.0" r="8.5" fill="#FFFFFF" stroke="#26539C" stroke-width="1.3"/><line x1="1149.6" y1="278.0" x2="1158.4" y2="278.0" stroke="#26539C" stroke-width="1.3"/><line x1="1154.0" y1="273.6" x2="1154.0" y2="282.4" stroke="#26539C" stroke-width="1.3"/></g>
+    <line id="b-to-card-1" x1="898" y1="287" x2="898" y2="307" class="wire-blue" marker-end="url(#arr-blue)"/>
+    <line id="b-to-card-2" x1="1026" y1="287" x2="1026" y2="307" class="wire-blue" marker-end="url(#arr-blue)"/>
+    <line id="b-to-card-3" x1="1154" y1="287" x2="1154" y2="307" class="wire-blue" marker-end="url(#arr-blue)"/>
+
+    <!-- Disjoint Left-Side Causal Token Feed Wires y_0 -> Head 1, y_1 -> Head 2, y_2 -> Head 3 -->
+    <g id="b-feed-1">
+      <path id="b-feed-path-1" d="M 814 388 L 832 388 Q 838 388 838 382 L 838 224 Q 838 218 844 218 L 862 218"
+            class="wire-blue" marker-end="url(#arr-blue)"/>
+      <text x="834" y="294" text-anchor="end" class="math" font-size="11.5" fill="#1B3D75">y<tspan class="sub" font-style="normal" dy="2">0</tspan><tspan dy="-2"></tspan></text>
+    </g>
+    <g id="b-feed-2">
+      <path id="b-feed-path-2" d="M 936 388 L 960 388 Q 966 388 966 382 L 966 224 Q 966 218 972 218 L 990 218"
+            class="wire-blue" marker-end="url(#arr-blue)"/>
+      <text x="962" y="294" text-anchor="end" class="math" font-size="11.5" fill="#1B3D75">y<tspan class="sub" font-style="normal" dy="2">1</tspan><tspan dy="-2"></tspan></text>
+    </g>
+    <g id="b-feed-3">
+      <path id="b-feed-path-3" d="M 1064 388 L 1088 388 Q 1094 388 1094 382 L 1094 224 Q 1094 218 1100 218 L 1118 218"
+            class="wire-blue" marker-end="url(#arr-blue)"/>
+      <text x="1090" y="294" text-anchor="end" class="math" font-size="11.5" fill="#1B3D75">y<tspan class="sub" font-style="normal" dy="2">2</tspan><tspan dy="-2"></tspan></text>
+    </g>
+
+    <!-- Band 4: Confidence Gate & Cascaded Token Resolution Cards -->
+    
+      <g id="b-slot-0">
+        <rect id="b-card-bg-0" x="730.0" y="308.0" width="92.0" height="118.0" rx="5.5"
+              fill="#F6FBF8" stroke="#7BB096" stroke-width="1.2"/>
+        <text x="737.0" y="323.0" class="slot-pos">pos 0</text>
+        <text id="b-conf-txt-0" x="815.0" y="323.0" text-anchor="end"
+              class="conf-num-sm" fill="#1B3D75">0.93</text>
+
+        <!-- Two-segment confidence bar (anchor base + causal residual boost) -->
+        <rect x="738.0" y="332.0" width="76.0" height="9.0" rx="2.5" fill="#EAEAE5"/>
+        <rect id="b-bar-base-0" x="738.0" y="332.0" width="70.7" height="9.0" rx="2.5" fill="#3B6E57"/>
+        
+        <line x1="797.3" y1="329.0" x2="797.3" y2="344.0"
+              stroke="#363B42" stroke-width="1.05" stroke-dasharray="2,1.5"/>
+        <text x="797.3" y="351.5" text-anchor="middle" class="math" font-size="9.2" fill="#4D535D">τ</text>
+
+        <text id="b-status-0" x="776.0" y="366.0" text-anchor="middle"
+              class="status-lbl" fill="#234B3A">✓ Seed (pos 0)</text>
+
+        <!-- Accepted token pill -->
+        <rect id="b-tok-bg-0" x="738.0" y="375.0" width="76.0" height="26" rx="4"
+              fill="#ECF5F0" stroke="#3B6E57" stroke-width="1.25"/>
+        <text id="b-tok-txt-0" x="776.0" y="392.0" text-anchor="middle"
+              class="tok-lbl" fill="#1F4736">complex</text>
+        <text id="b-hint-0" x="776.0" y="416.0" text-anchor="middle"
+              class="hint-lbl">anchor seed <tspan class="math" font-size="9.5">y</tspan><tspan class="sub" dy="1.6">0</tspan><tspan dy="-1.6"></tspan></text>
+      </g>
+
+      <g id="b-slot-1">
+        <rect id="b-card-bg-1" x="852.0" y="308.0" width="92.0" height="118.0" rx="5.5"
+              fill="#F6FBF8" stroke="#7BB096" stroke-width="1.2"/>
+        <text x="859.0" y="323.0" class="slot-pos">pos 1</text>
+        <text id="b-conf-txt-1" x="937.0" y="323.0" text-anchor="end"
+              class="conf-num-sm" fill="#1B3D75">0.48→0.94</text>
+
+        <!-- Two-segment confidence bar (anchor base + causal residual boost) -->
+        <rect x="860.0" y="332.0" width="76.0" height="9.0" rx="2.5" fill="#EAEAE5"/>
+        <rect id="b-bar-base-1" x="860.0" y="332.0" width="36.5" height="9.0" rx="2" fill="#AEB8C9"/>
+        <rect id="b-bar-boost-1" x="896.5" y="332.0" width="35.0" height="9.0" rx="2" fill="#26539C"/>
+        <line x1="919.3" y1="329.0" x2="919.3" y2="344.0"
+              stroke="#363B42" stroke-width="1.05" stroke-dasharray="2,1.5"/>
+        <text x="919.3" y="351.5" text-anchor="middle" class="math" font-size="9.2" fill="#4D535D">τ</text>
+
+        <text id="b-status-1" x="898.0" y="366.0" text-anchor="middle"
+              class="status-lbl" fill="#234B3A">✓ Accept (+Δz)</text>
+
+        <!-- Accepted token pill -->
+        <rect id="b-tok-bg-1" x="860.0" y="375.0" width="76.0" height="26" rx="4"
+              fill="#ECF5F0" stroke="#3B6E57" stroke-width="1.25"/>
+        <text id="b-tok-txt-1" x="898.0" y="392.0" text-anchor="middle"
+              class="tok-lbl" fill="#1F4736">tasks</text>
+        <text id="b-hint-1" x="898.0" y="416.0" text-anchor="middle"
+              class="hint-lbl">conditioned on <tspan class="math" font-size="9.5">y</tspan><tspan class="sub" dy="1.6">0</tspan><tspan dy="-1.6"></tspan></text>
+      </g>
+
+      <g id="b-slot-2">
+        <rect id="b-card-bg-2" x="980.0" y="308.0" width="92.0" height="118.0" rx="5.5"
+              fill="#F6FBF8" stroke="#7BB096" stroke-width="1.2"/>
+        <text x="987.0" y="323.0" class="slot-pos">pos 2</text>
+        <text id="b-conf-txt-2" x="1065.0" y="323.0" text-anchor="end"
+              class="conf-num-sm" fill="#1B3D75">0.35→0.92</text>
+
+        <!-- Two-segment confidence bar (anchor base + causal residual boost) -->
+        <rect x="988.0" y="332.0" width="76.0" height="9.0" rx="2.5" fill="#EAEAE5"/>
+        <rect id="b-bar-base-2" x="988.0" y="332.0" width="26.6" height="9.0" rx="2" fill="#AEB8C9"/>
+        <rect id="b-bar-boost-2" x="1014.6" y="332.0" width="43.3" height="9.0" rx="2" fill="#26539C"/>
+        <line x1="1047.3" y1="329.0" x2="1047.3" y2="344.0"
+              stroke="#363B42" stroke-width="1.05" stroke-dasharray="2,1.5"/>
+        <text x="1047.3" y="351.5" text-anchor="middle" class="math" font-size="9.2" fill="#4D535D">τ</text>
+
+        <text id="b-status-2" x="1026.0" y="366.0" text-anchor="middle"
+              class="status-lbl" fill="#234B3A">✓ Accept (+Δz)</text>
+
+        <!-- Accepted token pill -->
+        <rect id="b-tok-bg-2" x="988.0" y="375.0" width="76.0" height="26" rx="4"
+              fill="#ECF5F0" stroke="#3B6E57" stroke-width="1.25"/>
+        <text id="b-tok-txt-2" x="1026.0" y="392.0" text-anchor="middle"
+              class="tok-lbl" fill="#1F4736">in</text>
+        <text id="b-hint-2" x="1026.0" y="416.0" text-anchor="middle"
+              class="hint-lbl">conditioned on <tspan class="math" font-size="9.5">y</tspan><tspan class="sub" dy="1.6">&lt;2</tspan><tspan dy="-1.6"></tspan></text>
+      </g>
+
+      <g id="b-slot-3">
+        <rect id="b-card-bg-3" x="1108.0" y="308.0" width="92.0" height="118.0" rx="5.5"
+              fill="#F6FBF8" stroke="#7BB096" stroke-width="1.2"/>
+        <text x="1115.0" y="323.0" class="slot-pos">pos 3</text>
+        <text id="b-conf-txt-3" x="1193.0" y="323.0" text-anchor="end"
+              class="conf-num-sm" fill="#1B3D75">0.26→0.91</text>
+
+        <!-- Two-segment confidence bar (anchor base + causal residual boost) -->
+        <rect x="1116.0" y="332.0" width="76.0" height="9.0" rx="2.5" fill="#EAEAE5"/>
+        <rect id="b-bar-base-3" x="1116.0" y="332.0" width="19.8" height="9.0" rx="2" fill="#AEB8C9"/>
+        <rect id="b-bar-boost-3" x="1135.8" y="332.0" width="49.4" height="9.0" rx="2" fill="#26539C"/>
+        <line x1="1175.3" y1="329.0" x2="1175.3" y2="344.0"
+              stroke="#363B42" stroke-width="1.05" stroke-dasharray="2,1.5"/>
+        <text x="1175.3" y="351.5" text-anchor="middle" class="math" font-size="9.2" fill="#4D535D">τ</text>
+
+        <text id="b-status-3" x="1154.0" y="366.0" text-anchor="middle"
+              class="status-lbl" fill="#234B3A">✓ Accept (+Δz)</text>
+
+        <!-- Accepted token pill -->
+        <rect id="b-tok-bg-3" x="1116.0" y="375.0" width="76.0" height="26" rx="4"
+              fill="#ECF5F0" stroke="#3B6E57" stroke-width="1.25"/>
+        <text id="b-tok-txt-3" x="1154.0" y="392.0" text-anchor="middle"
+              class="tok-lbl" fill="#1F4736">parallel</text>
+        <text id="b-hint-3" x="1154.0" y="416.0" text-anchor="middle"
+              class="hint-lbl">conditioned on <tspan class="math" font-size="9.5">y</tspan><tspan class="sub" dy="1.6">&lt;3</tspan><tspan dy="-1.6"></tspan></text>
+      </g>
+
+    <!-- Band 5: Bottom Output Sequence & Single-Pass Compute Timeline -->
+    <line x1="698" y1="456" x2="1234" y2="456" stroke="#E4E6EB" stroke-width="1"/>
+    <text x="698" y="473" class="ledger-hdr">Generated Output</text>
+    <text id="b-out-summary" x="1234" y="473" text-anchor="end" class="ledger-meta" fill="#234B3A">All 4 tokens in 1 Backbone Pass</text>
+
+    <rect x="698" y="482" width="44" height="25" rx="3.5" fill="#F3F2EE" stroke="#CFD3DA" stroke-width="0.95"/>
+    <text x="720" y="498" text-anchor="middle" class="tok-prompt" font-size="10">The</text>
+    <rect x="746" y="482" width="46" height="25" rx="3.5" fill="#F3F2EE" stroke="#CFD3DA" stroke-width="0.95"/>
+    <text x="769" y="498" text-anchor="middle" class="tok-prompt" font-size="10">agent</text>
+    <rect x="796" y="482" width="48" height="25" rx="3.5" fill="#F3F2EE" stroke="#CFD3DA" stroke-width="0.95"/>
+    <text x="820" y="498" text-anchor="middle" class="tok-prompt" font-size="10">solves</text>
+
+    <g id="b-out-tok-0">
+      <rect x="856" y="482" width="88" height="25" rx="4" fill="#ECF5F0" stroke="#3B6E57" stroke-width="1.2"/>
+      <text x="900" y="498" text-anchor="middle" class="tok-lbl" font-size="10.5" fill="#1F4736">complex</text>
+    </g>
+    <g id="b-out-tok-1">
+      <rect x="952" y="482" width="88" height="25" rx="4" fill="#ECF5F0" stroke="#3B6E57" stroke-width="1.2"/>
+      <text x="996" y="498" text-anchor="middle" class="tok-lbl" font-size="10.5" fill="#1F4736">tasks</text>
+    </g>
+    <g id="b-out-tok-2">
+      <rect x="1048" y="482" width="88" height="25" rx="4" fill="#ECF5F0" stroke="#3B6E57" stroke-width="1.2"/>
+      <text x="1092" y="498" text-anchor="middle" class="tok-lbl" font-size="10.5" fill="#1F4736">in</text>
+    </g>
+    <g id="b-out-tok-3">
+      <rect x="1144" y="482" width="90" height="25" rx="4" fill="#ECF5F0" stroke="#3B6E57" stroke-width="1.2"/>
+      <text x="1189" y="498" text-anchor="middle" class="tok-lbl" font-size="10.5" fill="#1F4736">parallel</text>
+    </g>
+    <rect id="b-out-pass-bar" x="856" y="512" width="378" height="16" rx="3" fill="#ECF5F0"/>
+    <text id="b-out-pass-txt" x="1045" y="523" text-anchor="middle" class="pass-tag" fill="#234B3A">Pass #1 (1 Backbone Forward + 3 Lightweight Causal Head Steps)</text>
+
+    <!-- Compute Timeline Bar -->
+    <text x="698" y="555" class="ledger-hdr">Compute Timeline</text>
+    <text x="1234" y="555" text-anchor="end" class="ledger-meta" fill="#234B3A">4.0 tokens / backbone pass</text>
+    <rect x="698" y="565" width="536" height="28" rx="5" fill="#F5F5F3" stroke="#D6D8DC" stroke-width="1"/>
+    <g id="b-time-p1" clip-path="url(#clip-time-p1-b)">
+      <rect x="701" y="568" width="174" height="22" rx="3.5" fill="#DCE6F7" stroke="#26539C" stroke-width="1"/>
+      <text x="788" y="582.5" text-anchor="middle" class="pass-tag" fill="#1B3D75">Backbone Pass #1</text>
+    </g>
+    <g id="b-time-h1">
+      <rect x="878" y="568" width="22" height="22" rx="3" fill="#ECF5F0" stroke="#3B6E57" stroke-width="1"/>
+      <text x="889" y="582.5" text-anchor="middle" class="pass-tag" font-size="8.6" fill="#1F4736"><tspan class="math" font-size="9.5">h</tspan><tspan class="sub" dy="1.6">1</tspan><tspan dy="-1.6"></tspan></text>
+    </g>
+    <g id="b-time-h2">
+      <rect x="903" y="568" width="22" height="22" rx="3" fill="#ECF5F0" stroke="#3B6E57" stroke-width="1"/>
+      <text x="914" y="582.5" text-anchor="middle" class="pass-tag" font-size="8.6" fill="#1F4736"><tspan class="math" font-size="9.5">h</tspan><tspan class="sub" dy="1.6">2</tspan><tspan dy="-1.6"></tspan></text>
+    </g>
+    <g id="b-time-h3">
+      <rect x="928" y="568" width="22" height="22" rx="3" fill="#ECF5F0" stroke="#3B6E57" stroke-width="1"/>
+      <text x="939" y="582.5" text-anchor="middle" class="pass-tag" font-size="8.6" fill="#1F4736"><tspan class="math" font-size="9.5">h</tspan><tspan class="sub" dy="1.6">3</tspan><tspan dy="-1.6"></tspan></text>
+    </g>
+    <g id="b-time-saved" clip-path="url(#clip-time-saved-b)">
+      <rect x="955" y="568" width="276" height="22" rx="3.5" fill="#F6FBF8" stroke="#8CC0A6" stroke-width="1" stroke-dasharray="3.5,2.5"/>
+      <text x="1093" y="582.5" text-anchor="middle" class="pass-tag" fill="#234B3A">Backbone passes reduced from 3 to 1</text>
+    </g>
+    <text x="966" y="612" text-anchor="middle" class="box-sub">Sequential conditioning on sampled tokens <tspan class="math">y</tspan><tspan class="sub" dy="1.8">&lt;i</tspan><tspan dy="-1.8"></tspan> resolves joint block tokens in one pass</text>
+
+    <!-- Transient 60fps Signal Packets & Directional Wire Pulses on Right (hidden on Final Paper Frame) -->
+    <g id="b-packets" opacity="0">
+      <!-- Directional highlight pulses riding along y_0, y_1, y_2 causal feed wires -->
+      <path id="b-feed-pulse-1" d="M 814 388 L 832 388 Q 838 388 838 382 L 838 224 Q 838 218 844 218 L 862 218"
+            fill="none" stroke="#1D4ED8" stroke-width="2.6" stroke-linecap="round" opacity="0"/>
+      <path id="b-feed-pulse-2" d="M 936 388 L 960 388 Q 966 388 966 382 L 966 224 Q 966 218 972 218 L 990 218"
+            fill="none" stroke="#1D4ED8" stroke-width="2.6" stroke-linecap="round" opacity="0"/>
+      <path id="b-feed-pulse-3" d="M 1064 388 L 1088 388 Q 1094 388 1094 382 L 1094 224 Q 1094 218 1100 218 L 1118 218"
+            fill="none" stroke="#1D4ED8" stroke-width="2.6" stroke-linecap="round" opacity="0"/>
+
+      <circle id="b-pkt-in-0" cx="784" cy="97" r="4.0" fill="#26539C" stroke="#FFFFFF" stroke-width="1.3"/>
+      <circle id="b-pkt-in-1" cx="1054" cy="102" r="4.0" fill="#26539C" stroke="#FFFFFF" stroke-width="1.3"/>
+      <circle id="b-pkt-anc-0" cx="776" cy="154" r="4.1" fill="#9A7344" stroke="#FFFFFF" stroke-width="1.3"/>
+      <circle id="b-pkt-anc-1" cx="944" cy="154" r="4.1" fill="#9A7344" stroke="#FFFFFF" stroke-width="1.3"/>
+      <circle id="b-pkt-anc-2" cx="1072" cy="154" r="4.1" fill="#9A7344" stroke="#FFFFFF" stroke-width="1.3"/>
+      <circle id="b-pkt-anc-3" cx="1204" cy="154" r="4.1" fill="#9A7344" stroke="#FFFFFF" stroke-width="1.3"/>
+
+      <!-- Sampled token capsule ("complex", "tasks", "in") gliding up causal feed arrows -->
+      <g id="b-pkt-causal" opacity="0">
+        <rect id="b-pkt-causal-bg" x="-22" y="-8.5" width="44" height="17" rx="8.5" fill="#26539C" stroke="#FFFFFF" stroke-width="1.3"/>
+        <text id="b-pkt-causal-txt" x="0" y="3" text-anchor="middle" class="pkt-lbl">y₀</text>
+      </g>
+
+      <!-- Residual logit shift (+Δz) capsule shooting down through (+) into slot card -->
+      <g id="b-pkt-dz" opacity="0">
+        <rect x="-15" y="-7.5" width="30" height="15" rx="7.5" fill="#1E478A" stroke="#FFFFFF" stroke-width="1.25"/>
+        <text x="0" y="2.8" text-anchor="middle" class="pkt-lbl">+Δz</text>
+      </g>
+
+      <!-- Accepted token capsule flowing down into Generated Output -->
+      <g id="b-pkt-out" opacity="0">
+        <rect x="-22" y="-8.5" width="44" height="17" rx="8.5" fill="#3B6E57" stroke="#FFFFFF" stroke-width="1.25"/>
+        <text id="b-pkt-out-txt" x="0" y="3" text-anchor="middle" class="pkt-lbl">complex</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- Paper-Style Centered Bottom Subfigure Captions -->
+  <g id="subcaptions">
+    <text x="325" y="658" text-anchor="middle" class="subfig-cap"><tspan font-weight="700">(a)</tspan> Naive Block-Diffusion Decoding</text>
+    <text x="955" y="658" text-anchor="middle" class="subfig-cap"><tspan font-weight="700">(b)</tspan> Accelerated Decoding with Causal Sampler Head</text>
+  </g>
+</svg>
+    </div>
+
+    <section class="caption-card" aria-label="Figure caption">
+      <strong>Decoding a four-token block at an illustrative threshold <em>τ</em>.</strong>
+      <strong>(a)</strong> The first pass commits only the seed token. The remaining tokens take two more backbone passes.
+      <strong>(b)</strong> The causal sampler uses each selected token to refine the next prediction. All three remaining positions clear the threshold in one backbone pass.
+      SDAR2-35B-A3B uses 32-token blocks. The playback clock shows animation time.
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const DURATION = 10000; // 10.0s continuous 60fps cycle (~600 interpolated frames)
+      const FINAL_FRAME_MS = 9000;
+      const BAR_W = 76.0;
+
+      const el = (id) => document.getElementById(id);
+      const clamp01 = (v) => (v < 0 ? 0 : (v > 1 ? 1 : v));
+      const prog = (t, t0, t1) => clamp01((t - t0) / (t1 - t0));
+      const easeOutCubic = (u) => 1 - Math.pow(1 - clamp01(u), 3);
+      const easeInOutCubic = (u) => {
+        const x = clamp01(u);
+        return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+      };
+      const lerp = (a, b, u) => a + (b - a) * clamp01(u);
+
+      // Cache SVG path lengths for 60fps travelling signal orbs
+      const loopPathA = el('a-loop-path');
+      const loopLenA = loopPathA.getTotalLength();
+      const feedPathsB = [null, el('b-feed-path-1'), el('b-feed-path-2'), el('b-feed-path-3')];
+      const feedLensB = [0, feedPathsB[1].getTotalLength(), feedPathsB[2].getTotalLength(), feedPathsB[3].getTotalLength()];
+      const ancPathsB = [null, el('b-anc-path-1'), el('b-anc-path-2'), el('b-anc-path-3')];
+      const ancLensB = [0, ancPathsB[1].getTotalLength(), ancPathsB[2].getTotalLength(), ancPathsB[3].getTotalLength()];
+
+      const B_NOTES = [
+        'anchor seed <tspan class="math" font-size="9.5">y</tspan><tspan class="sub" dy="1.6">0</tspan><tspan dy="-1.6"></tspan>',
+        'conditioned on <tspan class="math" font-size="9.5">y</tspan><tspan class="sub" dy="1.6">0</tspan><tspan dy="-1.6"></tspan>',
+        'conditioned on <tspan class="math" font-size="9.5">y</tspan><tspan class="sub" dy="1.6">&lt;2</tspan><tspan dy="-1.6"></tspan>',
+        'conditioned on <tspan class="math" font-size="9.5">y</tspan><tspan class="sub" dy="1.6">&lt;3</tspan><tspan dy="-1.6"></tspan>'
+      ];
+
+      function setBackboneWave(waveId, u) {
+        const w = el(waveId);
+        if (u <= 0 || u >= 1) {
+          w.setAttribute('opacity', '0');
+          w.setAttribute('width', '0');
+          return;
+        }
+        const eased = easeInOutCubic(u);
+        const fade = u < 0.15 ? (u / 0.15) : (u > 0.85 ? ((1 - u) / 0.15) : 1);
+        w.setAttribute('width', (526 * eased).toFixed(1));
+        w.setAttribute('opacity', (0.85 * fade).toFixed(2));
+      }
+
+      function placeOnPath(node, pathEl, pathLen, u) {
+        if (u <= 0 || u >= 1) {
+          node.setAttribute('opacity', '0');
+          return;
+        }
+        const pt = pathEl.getPointAtLength(easeInOutCubic(u) * pathLen);
+        const fade = u < 0.12 ? (u / 0.12) : (u > 0.88 ? ((1 - u) / 0.12) : 1);
+        if (node.tagName.toLowerCase() === 'circle') {
+          node.setAttribute('cx', pt.x.toFixed(1));
+          node.setAttribute('cy', pt.y.toFixed(1));
+        } else {
+          node.setAttribute('transform', 'translate(' + pt.x.toFixed(1) + ' ' + pt.y.toFixed(1) + ')');
+        }
+        node.setAttribute('opacity', fade.toFixed(2));
+      }
+
+      function placeGroupOnLine(gEl, x1, y1, x2, y2, u) {
+        if (u <= 0 || u >= 1) {
+          gEl.setAttribute('opacity', '0');
+          return;
+        }
+        const e = easeInOutCubic(u);
+        const fade = u < 0.15 ? (u / 0.15) : (u > 0.85 ? ((1 - u) / 0.15) : 1);
+        gEl.setAttribute('transform', 'translate(' + lerp(x1, x2, e).toFixed(1) + ' ' + lerp(y1, y2, e).toFixed(1) + ')');
+        gEl.setAttribute('opacity', fade.toFixed(2));
+      }
+
+      function setWirePulse(pulseEl, totalLen, segLen, u) {
+        if (u <= 0 || u >= 1) {
+          pulseEl.setAttribute('opacity', '0');
+          return;
+        }
+        const e = easeInOutCubic(u);
+        const fade = u < 0.12 ? (u / 0.12) : (u > 0.88 ? ((1 - u) / 0.12) : 1);
+        pulseEl.setAttribute('stroke-dasharray', segLen.toFixed(1) + ' ' + (totalLen + segLen + 20).toFixed(1));
+        pulseEl.setAttribute('stroke-dashoffset', (segLen - e * (totalLen + segLen)).toFixed(1));
+        pulseEl.setAttribute('opacity', (0.78 * fade).toFixed(2));
+      }
+
+      function pulsePlusNode(plusId, cx, cy, u) {
+        const node = el(plusId);
+        if (u <= 0 || u >= 1) {
+          node.removeAttribute('transform');
+          return;
+        }
+        const s = 1 + 0.24 * Math.sin(Math.PI * clamp01(u));
+        node.setAttribute('transform', 'translate(' + cx + ' ' + cy + ') scale(' + s.toFixed(3) + ') translate(' + (-cx) + ' ' + (-cy) + ')');
+      }
+      function placeOnLine(circleEl, x1, y1, x2, y2, u) {
+        if (u <= 0 || u >= 1) {
+          circleEl.setAttribute('opacity', '0');
+          return;
+        }
+        const e = easeInOutCubic(u);
+        const fade = u < 0.15 ? (u / 0.15) : (u > 0.85 ? ((1 - u) / 0.15) : 1);
+        circleEl.setAttribute('cx', lerp(x1, x2, e).toFixed(1));
+        circleEl.setAttribute('cy', lerp(y1, y2, e).toFixed(1));
+        circleEl.setAttribute('opacity', fade.toFixed(2));
+      }
+
+      function setLeftInput(idx, resolvedAlpha, tok) {
+        const bg = el('a-in-bg-' + idx);
+        const txt = el('a-in-txt-' + idx);
+        if (resolvedAlpha >= 0.5) {
+          bg.setAttribute('fill', '#ECF5F0');
+          bg.setAttribute('stroke', '#3B6E57');
+          bg.removeAttribute('stroke-dasharray');
+          txt.textContent = tok;
+          txt.setAttribute('class', 'tok-lbl');
+          txt.setAttribute('fill', '#1F4736');
+        } else {
+          bg.setAttribute('fill', '#F3F3F1');
+          bg.setAttribute('stroke', '#9FA6B2');
+          bg.setAttribute('stroke-dasharray', '3,2');
+          txt.textContent = '[MASK]';
+          txt.setAttribute('class', 'tok-mask');
+          txt.removeAttribute('fill');
+        }
+      }
+
+      function setLeftSlotContinuous(idx, confNow, targetAccepted, tok, hint, cardOpacity) {
+        const slotG = el('a-slot-' + idx);
+        const bg = el('a-card-bg-' + idx);
+        const confTxt = el('a-conf-txt-' + idx);
+        const bar = el('a-bar-fill-' + idx);
+        const status = el('a-status-' + idx);
+        const tokBg = el('a-tok-bg-' + idx);
+        const tokTxt = el('a-tok-txt-' + idx);
+        const hintEl = el('a-hint-' + idx);
+
+        slotG.style.opacity = cardOpacity.toFixed(2);
+        const settled = confNow >= 0.02;
+        const isAcc = settled && targetAccepted && confNow >= 0.78;
+        const isRej = settled && !targetAccepted && confNow >= 0.18;
+
+        if (!settled) {
+          bg.setAttribute('fill', '#FAF9F7');
+          bg.setAttribute('stroke', '#CFD3DA');
+          confTxt.textContent = '0.00';
+          confTxt.setAttribute('fill', '#8A8F98');
+          bar.setAttribute('width', '0');
+          status.textContent = 'Evaluating…';
+          status.setAttribute('fill', '#8A8F98');
+          tokBg.setAttribute('fill', '#F5F4F1');
+          tokBg.setAttribute('stroke', '#AEB4BE');
+          tokBg.setAttribute('stroke-dasharray', '3,2.2');
+          tokTxt.textContent = '[MASK]';
+          tokTxt.setAttribute('fill', '#636973');
+          hintEl.textContent = 'computing logits';
+          return;
+        }
+
+        const color = isAcc ? '#234B3A' : (isRej ? '#9E473F' : '#555B65');
+        bg.setAttribute('fill', isAcc ? '#F6FBF8' : (isRej ? '#FCF8F7' : '#FAF9F7'));
+        bg.setAttribute('stroke', isAcc ? '#7BB096' : (isRej ? '#D8B3AE' : '#CFD3DA'));
+        confTxt.textContent = confNow.toFixed(2);
+        confTxt.setAttribute('fill', color);
+        bar.setAttribute('width', (BAR_W * confNow).toFixed(1));
+        bar.setAttribute('fill', isAcc ? '#3B6E57' : '#C47A72');
+        status.textContent = isAcc ? '✓ Accept' : (isRej ? '↺ Re-mask' : 'Checking τ…');
+        status.setAttribute('fill', color);
+
+        tokBg.setAttribute('fill', isAcc ? '#ECF5F0' : '#F5F4F1');
+        tokBg.setAttribute('stroke', isAcc ? '#3B6E57' : '#AEB4BE');
+        if (isAcc) tokBg.removeAttribute('stroke-dasharray');
+        else tokBg.setAttribute('stroke-dasharray', '3,2.2');
+        tokTxt.textContent = isAcc ? tok : '[MASK]';
+        tokTxt.setAttribute('fill', isAcc ? '#1F4736' : '#636973');
+        hintEl.textContent = hint;
+      }
+
+      function setRightSlotContinuous(idx, baseNow, boostNow, tok, cardOpacity) {
+        const slotG = el('b-slot-' + idx);
+        const cardBg = el('b-card-bg-' + idx);
+        const confTxt = el('b-conf-txt-' + idx);
+        const baseBar = el('b-bar-base-' + idx);
+        const boostBar = el('b-bar-boost-' + idx);
+        const status = el('b-status-' + idx);
+        const tokBg = el('b-tok-bg-' + idx);
+        const tokTxt = el('b-tok-txt-' + idx);
+        const hint = el('b-hint-' + idx);
+
+        slotG.style.opacity = cardOpacity.toFixed(2);
+
+        if (baseNow < 0.01) {
+          cardBg.setAttribute('fill', '#FAF9F7');
+          cardBg.setAttribute('stroke', '#CFD3DA');
+          confTxt.textContent = '0.00';
+          confTxt.setAttribute('fill', '#8A8F98');
+          baseBar.setAttribute('width', '0');
+          if (boostBar) boostBar.setAttribute('width', '0');
+          status.textContent = 'Evaluating…';
+          status.setAttribute('fill', '#8A8F98');
+          tokBg.setAttribute('fill', '#F5F4F1');
+          tokBg.setAttribute('stroke', '#AEB4BE');
+          tokTxt.textContent = '[MASK]';
+          tokTxt.setAttribute('fill', '#68707C');
+          hint.textContent = 'computing anchor';
+          return;
+        }
+
+        if (idx === 0) {
+          const accepted = baseNow >= 0.78;
+          cardBg.setAttribute('fill', accepted ? '#F6FBF8' : '#FAF9F7');
+          cardBg.setAttribute('stroke', accepted ? '#7BB096' : '#CFD3DA');
+          confTxt.textContent = baseNow.toFixed(2);
+          confTxt.setAttribute('fill', accepted ? '#1B3D75' : '#555B65');
+          baseBar.setAttribute('width', (BAR_W * baseNow).toFixed(1));
+          status.textContent = accepted ? '✓ Seed (pos 0)' : 'Sampling seed…';
+          status.setAttribute('fill', accepted ? '#234B3A' : '#555B65');
+          tokBg.setAttribute('fill', accepted ? '#ECF5F0' : '#F5F4F1');
+          tokBg.setAttribute('stroke', accepted ? '#3B6E57' : '#AEB4BE');
+          tokTxt.textContent = accepted ? tok : '[MASK]';
+          tokTxt.setAttribute('fill', accepted ? '#1F4736' : '#68707C');
+          if (accepted) hint.innerHTML = B_NOTES[0];
+          else hint.textContent = 'native anchor';
+          return;
+        }
+
+        const bw = BAR_W * baseNow;
+        baseBar.setAttribute('width', bw.toFixed(1));
+        const totalConf = Math.max(baseNow, boostNow);
+        const boostDelta = Math.max(0, totalConf - baseNow);
+        if (boostBar) {
+          boostBar.setAttribute('x', (parseFloat(baseBar.getAttribute('x')) + bw).toFixed(1));
+          boostBar.setAttribute('width', (BAR_W * boostDelta).toFixed(1));
+        }
+
+        const boosted = boostDelta > 0.015;
+        const accepted = totalConf >= 0.78;
+        cardBg.setAttribute('fill', accepted ? '#F6FBF8' : '#FAF9F7');
+        cardBg.setAttribute('stroke', accepted ? '#7BB096' : '#CFD3DA');
+        confTxt.textContent = boosted
+          ? (baseNow.toFixed(2) + '→' + totalConf.toFixed(2))
+          : baseNow.toFixed(2);
+        confTxt.setAttribute('fill', boosted ? '#1B3D75' : '#68707C');
+        status.textContent = accepted ? '✓ Accept (+Δz)' : (boosted ? 'Boosting (+Δz)…' : 'Marginal < τ');
+        status.setAttribute('fill', accepted ? '#234B3A' : (boosted ? '#26539C' : '#8A8F98'));
+        tokBg.setAttribute('fill', accepted ? '#ECF5F0' : '#F5F4F1');
+        tokBg.setAttribute('stroke', accepted ? '#3B6E57' : '#AEB4BE');
+        tokTxt.textContent = accepted ? tok : '[MASK]';
+        tokTxt.setAttribute('fill', accepted ? '#1F4736' : '#68707C');
+        if (accepted) hint.innerHTML = B_NOTES[idx];
+        else hint.textContent = 'marginal < τ';
+      }
+
+      // =====================================================================
+      // MAIN 60-FPS CONTINUOUS CHOREOGRAPHY (t in [0, 10000] ms)
+      // =====================================================================
+      function renderContinuous(t) {
+        const isFinalStatic = t >= 8150;
+        const phaseChip = el('phase-chip');
+
+        if (t < 1900) {
+          phaseChip.textContent = 'First backbone pass for both methods';
+        } else if (t < 3100) {
+          phaseChip.textContent = 'Backbone seed · Sampler refines positions 1–3';
+        } else if (t < 5550) {
+          phaseChip.textContent = 'Standard decoding · Second pass';
+        } else if (t < 7500) {
+          phaseChip.textContent = 'Standard decoding · Third pass';
+        } else {
+          phaseChip.textContent = 'Backbone passes · Standard 3, accelerated 1';
+        }
+
+        // -------------------------------------------------------------------
+        // RIGHT PANEL (b): Fast finish in 1 Backbone Pass (0.00s -> 3.05s)
+        // -------------------------------------------------------------------
+        el('b-packets').setAttribute('opacity', isFinalStatic ? '0' : '1');
+        const bInU = prog(t, 50, 380);
+        placeOnLine(el('b-pkt-in-0'), 784, 97, 784, 119, bInU);
+        placeOnLine(el('b-pkt-in-1'), 1054, 102, 1054, 119, bInU);
+
+        const bBbU = prog(t, 350, 1480);
+        setBackboneWave('b-bb-wave', bBbU);
+        el('b-pass-pill-txt').textContent = t < 350 ? 'Backbone Forwards: 0×' : 'Backbone Forwards: 1×';
+        el('b-clip-p1-r').setAttribute('width', (174 * easeInOutCubic(prog(t, 350, 1520))).toFixed(1));
+        el('b-time-p1').style.opacity = t < 350 ? '0.18' : '1';
+
+        // Anchor readout packets on (b): 1480..1860ms
+        const bAncU = prog(t, 1480, 1860);
+        placeOnLine(el('b-pkt-anc-0'), 776, 154, 776, 307, bAncU);
+        placeOnPath(el('b-pkt-anc-1'), ancPathsB[1], ancLensB[1], bAncU);
+        placeOnPath(el('b-pkt-anc-2'), ancPathsB[2], ancLensB[2], bAncU);
+        placeOnPath(el('b-pkt-anc-3'), ancPathsB[3], ancLensB[3], bAncU);
+
+        const bAnchorGrow = easeOutCubic(prog(t, 1620, 1940));
+        // Rapid causal sampler head cascade:
+        // Step 1: y0 zips [1950..2150], +dz1 boosts [2120..2330]
+        // Step 2: y1 zips [2330..2530], +dz2 boosts [2500..2710]
+        // Step 3: y2 zips [2710..2910], +dz3 boosts [2880..3090]
+        const s1FeedU = prog(t, 1950, 2150);
+        const s1BoostU = easeOutCubic(prog(t, 2110, 2330));
+        const s2FeedU = prog(t, 2330, 2530);
+        const s2BoostU = easeOutCubic(prog(t, 2490, 2710));
+        const s3FeedU = prog(t, 2710, 2910);
+        const s3BoostU = easeOutCubic(prog(t, 2870, 3090));
+
+        const pktCausal = el('b-pkt-causal');
+        const pktCausalTxt = el('b-pkt-causal-txt');
+        const pktCausalBg = el('b-pkt-causal-bg');
+        const pktDz = el('b-pkt-dz');
+
+        setWirePulse(el('b-feed-pulse-1'), feedLensB[1], 34, s1FeedU);
+        setWirePulse(el('b-feed-pulse-2'), feedLensB[2], 34, s2FeedU);
+        setWirePulse(el('b-feed-pulse-3'), feedLensB[3], 34, s3FeedU);
+
+        if (s1FeedU > 0 && s1FeedU < 1) {
+          pktCausalTxt.textContent = 'complex';
+          pktCausalBg.setAttribute('x', '-23');
+          pktCausalBg.setAttribute('width', '46');
+          placeOnPath(pktCausal, feedPathsB[1], feedLensB[1], s1FeedU);
+        } else if (s2FeedU > 0 && s2FeedU < 1) {
+          pktCausalTxt.textContent = 'tasks';
+          pktCausalBg.setAttribute('x', '-19');
+          pktCausalBg.setAttribute('width', '38');
+          placeOnPath(pktCausal, feedPathsB[2], feedLensB[2], s2FeedU);
+        } else if (s3FeedU > 0 && s3FeedU < 1) {
+          pktCausalTxt.textContent = 'in';
+          pktCausalBg.setAttribute('x', '-13');
+          pktCausalBg.setAttribute('width', '26');
+          placeOnPath(pktCausal, feedPathsB[3], feedLensB[3], s3FeedU);
+        } else {
+          pktCausal.setAttribute('opacity', '0');
+        }
+
+        const dz1U = prog(t, 2100, 2270);
+        const dz2U = prog(t, 2480, 2650);
+        const dz3U = prog(t, 2860, 3030);
+        pulsePlusNode('b-plus-1', 898, 278, dz1U);
+        pulsePlusNode('b-plus-2', 1026, 278, dz2U);
+        pulsePlusNode('b-plus-3', 1154, 278, dz3U);
+
+        if (dz1U > 0 && dz1U < 1) placeGroupOnLine(pktDz, 898, 236, 898, 307, dz1U);
+        else if (dz2U > 0 && dz2U < 1) placeGroupOnLine(pktDz, 1026, 236, 1026, 307, dz2U);
+        else if (dz3U > 0 && dz3U < 1) placeGroupOnLine(pktDz, 1154, 236, 1154, 307, dz3U);
+        else pktDz.setAttribute('opacity', '0');
+
+        // Accepted token pill dropping from Band 4 into Band 5 Generated Output on Right
+        const bOutPkt = el('b-pkt-out');
+        const bOutPktTxt = el('b-pkt-out-txt');
+        const bo0 = prog(t, 1810, 1990);
+        const bo1 = prog(t, 2190, 2360);
+        const bo2 = prog(t, 2570, 2740);
+        const bo3 = prog(t, 2950, 3120);
+        if (bo0 > 0 && bo0 < 1) { bOutPktTxt.textContent = 'complex'; placeGroupOnLine(bOutPkt, 776, 395, 900, 495, bo0); }
+        else if (bo1 > 0 && bo1 < 1) { bOutPktTxt.textContent = 'tasks'; placeGroupOnLine(bOutPkt, 898, 395, 996, 495, bo1); }
+        else if (bo2 > 0 && bo2 < 1) { bOutPktTxt.textContent = 'in'; placeGroupOnLine(bOutPkt, 1026, 395, 1092, 495, bo2); }
+        else if (bo3 > 0 && bo3 < 1) { bOutPktTxt.textContent = 'parallel'; placeGroupOnLine(bOutPkt, 1154, 395, 1189, 495, bo3); }
+        else bOutPkt.setAttribute('opacity', '0');
+
+        // Highlight active sampler head cell smoothly
+        const h1Act = clamp01(prog(t, 1960, 2120));
+        const h2Act = clamp01(prog(t, 2340, 2500));
+        const h3Act = clamp01(prog(t, 2720, 2880));
+        el('b-feed-1').style.opacity = lerp(0.28, 1, h1Act).toFixed(2);
+        el('b-head-1').style.opacity = lerp(0.45, 1, h1Act).toFixed(2);
+        el('b-plus-1').style.opacity = lerp(0.45, 1, h1Act).toFixed(2);
+        el('b-to-card-1').style.opacity = lerp(0.30, 1, h1Act).toFixed(2);
+        el('b-head-rect-1').setAttribute('fill', (t >= 2040 && t <= 2340) ? '#EBF1FA' : '#FFFFFF');
+
+        el('b-feed-2').style.opacity = lerp(0.28, 1, h2Act).toFixed(2);
+        el('b-head-2').style.opacity = lerp(0.45, 1, h2Act).toFixed(2);
+        el('b-plus-2').style.opacity = lerp(0.45, 1, h2Act).toFixed(2);
+        el('b-to-card-2').style.opacity = lerp(0.30, 1, h2Act).toFixed(2);
+        el('b-head-rect-2').setAttribute('fill', (t >= 2420 && t <= 2720) ? '#EBF1FA' : '#FFFFFF');
+
+        el('b-feed-3').style.opacity = lerp(0.28, 1, h3Act).toFixed(2);
+        el('b-head-3').style.opacity = lerp(0.45, 1, h3Act).toFixed(2);
+        el('b-plus-3').style.opacity = lerp(0.45, 1, h3Act).toFixed(2);
+        el('b-to-card-3').style.opacity = lerp(0.30, 1, h3Act).toFixed(2);
+        el('b-head-rect-3').setAttribute('fill', (t >= 2800 && t <= 3100) ? '#EBF1FA' : '#FFFFFF');
+
+        const cardOpB = lerp(0.45, 1, prog(t, 1480, 1720));
+        setRightSlotContinuous(0, 0.93 * bAnchorGrow, 0.93 * bAnchorGrow, 'complex', cardOpB);
+        setRightSlotContinuous(1, 0.48 * bAnchorGrow, lerp(0.48 * bAnchorGrow, 0.94, s1BoostU), 'tasks', cardOpB);
+        setRightSlotContinuous(2, 0.35 * bAnchorGrow, lerp(0.35 * bAnchorGrow, 0.92, s2BoostU), 'in', cardOpB);
+        setRightSlotContinuous(3, 0.26 * bAnchorGrow, lerp(0.26 * bAnchorGrow, 0.91, s3BoostU), 'parallel', cardOpB);
+
+        // Right Output tokens & timeline chips
+        el('b-out-tok-0').style.opacity = lerp(0.16, 1, easeOutCubic(prog(t, 1840, 2040))).toFixed(2);
+        el('b-out-tok-1').style.opacity = lerp(0.16, 1, easeOutCubic(prog(t, 2200, 2380))).toFixed(2);
+        el('b-out-tok-2').style.opacity = lerp(0.16, 1, easeOutCubic(prog(t, 2580, 2760))).toFixed(2);
+        el('b-out-tok-3').style.opacity = lerp(0.16, 1, easeOutCubic(prog(t, 2960, 3140))).toFixed(2);
+        const bPassBarOp = lerp(0.16, 1, prog(t, 1900, 3100));
+        el('b-out-pass-bar').style.opacity = bPassBarOp.toFixed(2);
+        el('b-out-pass-txt').style.opacity = bPassBarOp.toFixed(2);
+
+        el('b-time-h1').style.opacity = lerp(0.16, 1, prog(t, 2000, 2240)).toFixed(2);
+        el('b-time-h2').style.opacity = lerp(0.16, 1, prog(t, 2380, 2620)).toFixed(2);
+        el('b-time-h3').style.opacity = lerp(0.16, 1, prog(t, 2760, 3000)).toFixed(2);
+
+        const savedU = easeOutCubic(prog(t, 3080, 3700));
+        el('b-clip-saved-r').setAttribute('width', (276 * savedU).toFixed(1));
+        el('b-time-saved').style.opacity = t < 3080 ? '0.12' : '1';
+
+        const bDoneCount = (t >= 1920 ? 1 : 0) + (t >= 2300 ? 1 : 0) + (t >= 2680 ? 1 : 0) + (t >= 3060 ? 1 : 0);
+        el('b-out-summary').textContent = bDoneCount === 4
+          ? 'All 4 tokens in 1 Backbone Pass'
+          : (bDoneCount + ' / 4 tokens committed');
+
+        // -------------------------------------------------------------------
+        // LEFT PANEL (a): Continuous slow 3-Pass grind (0.00s -> 7.45s)
+        //   Pass #1:bb [350..1480], anc [1480..1860], bars [1620..2020], loop1 [2150..3050]
+        //   Pass #2: in [2980..3200], bb [3180..4320], anc [4320..4680], bars [4460..4860], loop2 [4980..5850]
+        //   Pass #3: in [5780..6000], bb [5980..7100], anc [7100..7420], bars [7220..7580]
+        //   Settle to canonical Final Paper Comparison: [7650..8150], hold [8150..10000]
+        // -------------------------------------------------------------------
+        el('a-packets').setAttribute('opacity', isFinalStatic ? '0' : '1');
+
+        // Input packets for Pass #1, #2, #3
+        let aInU = 0;
+        if (t < 500) aInU = prog(t, 50, 380);
+        else if (t >= 2950 && t < 3300) aInU = prog(t, 2960, 3220);
+        else if (t >= 5750 && t < 6100) aInU = prog(t, 5760, 6020);
+        placeOnLine(el('a-pkt-in-0'), 154, 97, 154, 119, aInU);
+        placeOnLine(el('a-pkt-in-1'), 424, 102, 424, 119, aInU);
+
+        // Backbone wave for Pass #1, #2, #3
+        let aBbU = 0;
+        if (t >= 350 && t < 1500) aBbU = prog(t, 350, 1480);
+        else if (t >= 3180 && t < 4340) aBbU = prog(t, 3180, 4320);
+        else if (t >= 5980 && t < 7120) aBbU = prog(t, 5980, 7100);
+        setBackboneWave('a-bb-wave', aBbU);
+
+        // Pass counter badge
+        if (t < 350) el('a-pass-pill-txt').textContent = 'Backbone Forwards: 0×';
+        else if (t < 3180) el('a-pass-pill-txt').textContent = 'Backbone Forwards: 1×';
+        else if (t < 5980) el('a-pass-pill-txt').textContent = 'Backbone Forwards: 2×';
+        else el('a-pass-pill-txt').textContent = 'Backbone Forwards: 3×';
+
+        // Continuous Compute Timeline bars on Left
+        el('a-clip-p1-r').setAttribute('width', (174 * easeInOutCubic(prog(t, 350, 1520))).toFixed(1));
+        el('a-time-p1').style.opacity = t < 350 ? '0.18' : '1';
+        el('a-clip-p2-r').setAttribute('width', (174 * easeInOutCubic(prog(t, 3180, 4350))).toFixed(1));
+        el('a-time-p2').style.opacity = t < 3180 ? '0.14' : '1';
+        el('a-clip-p3-r').setAttribute('width', (174 * easeInOutCubic(prog(t, 5980, 7130))).toFixed(1));
+        el('a-time-p3').style.opacity = t < 5980 ? '0.14' : '1';
+
+        // Anchor packets on Left
+        let aAncU = 0;
+        let ancStartIdx = 0;
+        if (t >= 1480 && t < 1900) { aAncU = prog(t, 1480, 1860); ancStartIdx = 0; }
+        else if (t >= 4320 && t < 4720) { aAncU = prog(t, 4320, 4680); ancStartIdx = 1; }
+        else if (t >= 7100 && t < 7460) { aAncU = prog(t, 7100, 7420); ancStartIdx = 2; }
+        const aCols = [146, 274, 402, 530];
+        [0, 1, 2, 3].forEach((i) => {
+          placeOnLine(el('a-pkt-anc-' + i), aCols[i], 154, aCols[i], 307, i >= ancStartIdx ? aAncU : 0);
+        });
+
+        // Travelling Re-mask Convoy Capsules + Wire Pulse + Marching-Ants dashoffset
+        const loop1U = prog(t, 2080, 3060);
+        const loop2U = prog(t, 4920, 5880);
+        const isLoop1 = loop1U > 0 && loop1U < 1;
+        const isLoop2 = loop2U > 0 && loop2U < 1;
+        const activeLoopU = isLoop1 ? loop1U : (isLoop2 ? loop2U : 0);
+        setWirePulse(el('a-loop-pulse'), loopLenA, 68, activeLoopU);
+        if (activeLoopU > 0) {
+          placeOnPath(el('a-pkt-loop-0'), loopPathA, loopLenA, clamp01(activeLoopU * 1.14));
+          placeOnPath(el('a-pkt-loop-1'), loopPathA, loopLenA, clamp01(activeLoopU * 1.14 - 0.08));
+          if (isLoop1) {
+            placeOnPath(el('a-pkt-loop-2'), loopPathA, loopLenA, clamp01(activeLoopU * 1.14 - 0.16));
+          } else {
+            el('a-pkt-loop-2').setAttribute('opacity', '0');
+          }
+          loopPathA.setAttribute('stroke-dashoffset', (-t * 0.05).toFixed(1));
+        } else {
+          el('a-pkt-loop-0').setAttribute('opacity', '0');
+          el('a-pkt-loop-1').setAttribute('opacity', '0');
+          el('a-pkt-loop-2').setAttribute('opacity', '0');
+          loopPathA.setAttribute('stroke-dashoffset', '0');
+        }
+
+        // Accepted token capsule dropping from Band 4 into Band 5 Generated Output on Left
+        const aOutPkt = el('a-pkt-out');
+        const aOutPktBg = el('a-pkt-out-bg');
+        const aOutPktTxt = el('a-pkt-out-txt');
+        const ao0 = prog(t, 1880, 2140);
+        const ao1 = prog(t, 4700, 4960);
+        const ao2 = prog(t, 7380, 7620);
+        if (ao0 > 0 && ao0 < 1) {
+          aOutPktBg.setAttribute('x', '-23'); aOutPktBg.setAttribute('width', '46');
+          aOutPktTxt.textContent = 'complex'; placeGroupOnLine(aOutPkt, 146, 395, 270, 495, ao0);
+        } else if (ao1 > 0 && ao1 < 1) {
+          aOutPktBg.setAttribute('x', '-19'); aOutPktBg.setAttribute('width', '38');
+          aOutPktTxt.textContent = 'tasks'; placeGroupOnLine(aOutPkt, 274, 395, 366, 495, ao1);
+        } else if (ao2 > 0 && ao2 < 1) {
+          aOutPktBg.setAttribute('x', '-31'); aOutPktBg.setAttribute('width', '62');
+          aOutPktTxt.textContent = 'in · parallel'; placeGroupOnLine(aOutPkt, 466, 395, 511, 495, ao2);
+        } else {
+          aOutPkt.setAttribute('opacity', '0');
+        }
+
+        // Top input token states on Left
+        const settleU = easeInOutCubic(prog(t, 7650, 8150));
+        if (t < 2920 || settleU >= 0.5) {
+          setLeftInput(0, 0, '[MASK]');
+          setLeftInput(1, 0, '[MASK]');
+        } else if (t < 5720) {
+          setLeftInput(0, 1, 'complex');
+          setLeftInput(1, 0, '[MASK]');
+        } else {
+          setLeftInput(0, 1, 'complex');
+          setLeftInput(1, 1, 'tasks');
+        }
+        setLeftInput(2, 0, '[MASK]');
+        setLeftInput(3, 0, '[MASK]');
+
+        // Continuous confidence bars & slot cards on Left across all 3 Passes + smooth Final Frame settle
+        const cardOpA = lerp(0.45, 1, prog(t, 1480, 1720));
+        if (t < 3180) {
+          // Pass #1
+          const g1 = easeOutCubic(prog(t, 1620, 2020));
+          setLeftSlotContinuous(0, 0.93 * g1, true, 'complex', 'seed committed', cardOpA);
+          setLeftSlotContinuous(1, 0.48 * g1, false, '[MASK]', 'marginal < τ', cardOpA);
+          setLeftSlotContinuous(2, 0.35 * g1, false, '[MASK]', 'marginal < τ', cardOpA);
+          setLeftSlotContinuous(3, 0.26 * g1, false, '[MASK]', 'marginal < τ', cardOpA);
+          el('a-remask-loop').style.opacity = lerp(0.20, 1, prog(t, 1980, 2180)).toFixed(2);
+        } else if (t < 5980) {
+          // Pass #2
+          const g2 = easeOutCubic(prog(t, 4440, 4860));
+          setLeftSlotContinuous(0, 0.93, true, 'complex', 'committed (Pass #1)', 0.52);
+          setLeftSlotContinuous(1, 0.92 * g2, true, 'tasks', 'resolved in Pass #2', 1);
+          setLeftSlotContinuous(2, 0.54 * g2, false, '[MASK]', 'marginal < τ', 1);
+          setLeftSlotContinuous(3, 0.33 * g2, false, '[MASK]', 'marginal < τ', 1);
+          el('a-drop-1').style.opacity = '0.2';
+          el('a-remask-loop').style.opacity = lerp(0.35, 1, prog(t, 4820, 5020)).toFixed(2);
+        } else if (t < 7650) {
+          // Pass #3
+          const g3 = easeOutCubic(prog(t, 7200, 7560));
+          setLeftSlotContinuous(0, 0.93, true, 'complex', 'committed (Pass #1)', 0.52);
+          setLeftSlotContinuous(1, 0.92, true, 'tasks', 'committed (Pass #2)', 0.52);
+          setLeftSlotContinuous(2, 0.93 * g3, true, 'in', 'resolved in Pass #3', 1);
+          setLeftSlotContinuous(3, 0.89 * g3, true, 'parallel', 'resolved in Pass #3', 1);
+          el('a-remask-loop').style.opacity = '0.28';
+        } else {
+          // Smoothly cross-interpolate back to canonical Pass #1 bottleneck comparison for Final Frame
+          el('a-drop-1').style.opacity = '1';
+          setLeftSlotContinuous(0, 0.93, true, 'complex', 'seed committed', lerp(0.52, 1, settleU));
+          setLeftSlotContinuous(
+            1, lerp(0.92, 0.48, settleU), settleU < 0.45, 'tasks',
+            settleU < 0.45 ? 'committed (Pass #2)' : 'marginal < τ', lerp(0.52, 1, settleU)
+          );
+          setLeftSlotContinuous(
+            2, lerp(0.93, 0.35, settleU), settleU < 0.45, 'in',
+            settleU < 0.45 ? 'resolved in Pass #3' : 'marginal < τ', 1
+          );
+          setLeftSlotContinuous(
+            3, lerp(0.89, 0.26, settleU), settleU < 0.45, 'parallel',
+            settleU < 0.45 ? 'resolved in Pass #3' : 'marginal < τ', 1
+          );
+          el('a-remask-loop').style.opacity = lerp(0.28, 1, settleU).toFixed(2);
+        }
+
+        if (t < 3180) el('a-drop-1').style.opacity = '1';
+
+        // Left Generated Output tokens accumulate smoothly across the 3 passes and STAY full in Final Frame
+        el('a-out-tok-0').style.opacity = lerp(0.16, 1, easeOutCubic(prog(t, 1920, 2140))).toFixed(2);
+        el('a-out-tok-1').style.opacity = lerp(0.16, 1, easeOutCubic(prog(t, 4740, 4960))).toFixed(2);
+        el('a-out-tok-23').style.opacity = lerp(0.16, 1, easeOutCubic(prog(t, 7420, 7640))).toFixed(2);
+
+        if (t < 1940) el('a-out-summary').textContent = '0 / 4 tokens committed';
+        else if (t < 4760) el('a-out-summary').textContent = '1 / 4 tokens committed (Pass #1)';
+        else if (t < 7440) el('a-out-summary').textContent = '2 / 4 tokens committed (Pass #2)';
+        else el('a-out-summary').textContent = '4 tokens across 3 Backbone Passes';
+      }
+
+      // =====================================================================
+      // 60-FPS REQUESTANIMATIONFRAME LOOP & EXPORT CONTROLS
+      // =====================================================================
+      const embedded = document.documentElement.classList.contains('embedded');
+      let playing = !embedded || !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let visible = !embedded;
+      if (embedded) {
+        const svg = el('sdar2-sampler-svg');
+        const narrow = matchMedia('(max-width: 780px)');
+        function arrangePanels() {
+          const stacked = narrow.matches;
+          svg.setAttribute('width', stacked ? '630' : '1280');
+          svg.setAttribute('height', stacked ? '1360' : '680');
+          svg.setAttribute('viewBox', stacked ? '10 0 630 1360' : '0 0 1280 680');
+          for (const panel of [el('panel-b'), el('subcaptions').lastElementChild]) {
+            if (stacked) panel.setAttribute('transform', 'translate(-630 680)');
+            else panel.removeAttribute('transform');
+          }
+        }
+        arrangePanels();
+        narrow.addEventListener('change', arrangePanels);
+        new IntersectionObserver(([entry]) => {
+          visible = entry.isIntersecting;
+        }).observe(svg);
+      }
+      let speed = 1.0;
+      let currentMs = 0;
+      let lastTs = null;
+
+      const scrubber = el('scrubber');
+      const timeReadout = el('time-readout');
+      const btnPlay = el('btn-play');
+      const iconPause = el('icon-pause');
+      const iconPlay = el('icon-play');
+
+      function syncPlayUi() {
+        iconPause.style.display = playing ? 'block' : 'none';
+        iconPlay.style.display = playing ? 'none' : 'block';
+      }
+
+      function setTime(ms) {
+        currentMs = ((ms % DURATION) + DURATION) % DURATION;
+        scrubber.value = String(Math.round(currentMs));
+        timeReadout.textContent = (currentMs / 1000).toFixed(2) + 's / 10.0s';
+        renderContinuous(currentMs);
+      }
+
+      function frame(ts) {
+        if (playing && visible && !document.hidden) {
+          if (lastTs !== null) {
+            const dt = Math.min(50, ts - lastTs) * speed;
+            setTime(currentMs + dt);
+          }
+          lastTs = ts;
+        } else {
+          lastTs = null;
+        }
+        requestAnimationFrame(frame);
+      }
+
+      btnPlay.addEventListener('click', () => {
+        playing = !playing;
+        syncPlayUi();
+      });
+
+      scrubber.addEventListener('input', () => {
+        playing = false;
+        syncPlayUi();
+        setTime(Number(scrubber.value));
+      });
+
+      document.querySelectorAll('.speed-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          speed = Number(btn.dataset.speed);
+          document.querySelectorAll('.speed-btn').forEach((b) => {
+            b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+          });
+        });
+      });
+
+      function lockToFinalFrame() {
+        playing = false;
+        syncPlayUi();
+        setTime(FINAL_FRAME_MS);
+      }
+
+      function downloadCurrentSvg(filename) {
+        const svgEl = el('sdar2-sampler-svg');
+        const source = '<?xml version="1.0" encoding="UTF-8"?>\n' + svgEl.outerHTML;
+        const blob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      el('btn-lock-final').addEventListener('click', lockToFinalFrame);
+
+      el('btn-svg-cur').addEventListener('click', () => {
+        playing = false;
+        syncPlayUi();
+        const tag = (currentMs / 1000).toFixed(2).replace('.', 'p') + 's';
+        downloadCurrentSvg('sdar2_sampler_' + tag + '.svg');
+      });
+
+      el('btn-svg-final').addEventListener('click', () => {
+        lockToFinalFrame();
+        downloadCurrentSvg('sdar2_sampler_final.svg');
+      });
+
+      el('btn-pdf').addEventListener('click', () => {
+        lockToFinalFrame();
+        setTimeout(() => window.print(), 60);
+      });
+
+      const figFrame = el('figure-frame');
+      const btnFull = el('btn-full');
+      const btnPaper = el('btn-paper');
+
+      btnFull.addEventListener('click', () => {
+        figFrame.classList.remove('paper-width');
+        btnFull.setAttribute('aria-pressed', 'true');
+        btnPaper.setAttribute('aria-pressed', 'false');
+      });
+
+      btnPaper.addEventListener('click', () => {
+        figFrame.classList.add('paper-width');
+        btnPaper.setAttribute('aria-pressed', 'true');
+        btnFull.setAttribute('aria-pressed', 'false');
+      });
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('static') === '1' || !playing) {
+        lockToFinalFrame();
+      } else {
+        syncPlayUi();
+        setTime(0);
+      }
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
