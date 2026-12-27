@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SDAR2 · L4 · 镍催化偶联的机理发现</title>
+<title>SDAR2 · L4 · Mechanism discovery in nickel-catalyzed coupling</title>
 <style>
   :root {
     --blue: #26539c;
@@ -72,7 +72,7 @@
   .viewer.zoom svg { width: max(160%, 1250px); cursor: zoom-out }
   .scheme, .viewer { position: relative }
   body[data-figure-status] :is(.scheme,.viewer)::after {
-    content: var(--figure-message, "正在加载研究图…");
+    content: var(--figure-message, "Loading figure…");
     position: absolute;
     inset: 0;
     display: grid;
@@ -81,7 +81,7 @@
     background: #f8fafc;
     font-size: 13px;
   }
-  body[data-figure-status="error"] { --figure-message: "研究图加载失败，点击重试" }
+  body[data-figure-status="error"] { --figure-message: "Figure unavailable. Click to retry." }
   body[data-figure-status="error"] :is(.scheme,.viewer) { cursor: pointer }
   body:has(dialog[open]) { overflow: hidden }
   @media (max-width: 1060px) {
@@ -260,7 +260,7 @@
   }
   @media (max-width: 720px) {
     .guide-title small { max-width: none; font-size: 0 }
-    .guide-title small::after { content: "演示时间轴"; font-size: 11px }
+    .guide-title small::after { content: "Demo timeline"; font-size: 11px }
     .steps { margin: 5px 0 }
     .intro { display: none }
     #viz .scheme svg { max-height: none }
@@ -268,7 +268,7 @@
   }
   @media (max-width: 540px) {
     .guide-title { display: none }
-    .timer::before { content: "演示 "; font-weight: 500 }
+    .timer::before { content: "Demo "; font-weight: 500 }
     .track { margin-right: 105px }
     header { padding-block: 2px }
     main { padding-top: 8px }
@@ -469,7 +469,32 @@
         .steps { margin-bottom: 6px; }
       }
     </style>
-  </head>
+    <style>
+  .subtitle span::before { content: "· "; }
+  .viz-row strong { flex: 0 1 auto; min-width: 36%; }
+  .viz-row > span { flex: 1; }
+  .steps button, #substeps button { white-space: normal; line-height: 1.35; }
+  .stage .label { line-height: 1.35; }
+  .stage .label span { text-align: right; }
+  .key { text-align: center; line-height: 1.3; }
+  #substeps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #explain { line-height: 1.55; }
+  @media (max-width: 720px) {
+    .steps button { font-size: clamp(10px, 2.75vw, 12px); }
+    .steps { grid-template-columns: 0.93fr 1.28fr 1fr 1fr 0.79fr; }
+    .track { margin-right: 116px; }
+    .playback, .skip { gap: 2px; }
+    #rt-speeds { display: flex; }
+  }
+  @media (max-width: 630px) { .subtitle span::before { content: ""; } }
+  @media (max-width: 375px) {
+    #reset { font-size: 0; }
+    #reset::after { content: "↻"; font-size: 16px; }
+    #rt-speeds button { min-width: 19px; padding-inline: 2px; }
+    .steps button { font-size: 10px; }
+  }
+  </style>
+</head>
 <body data-figure-status="pending">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs><image id="plate" width="756" height="546"/></defs>
@@ -479,43 +504,43 @@
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#26539c" stroke-width="1.6" aria-hidden="true">
       <polygon points="12 3 20 8.5 17 18.5 7 18.5 4 8.5"/><circle cx="12" cy="12" r="2.4" fill="#26539c"/>
     </svg>
-    <strong>SDAR2</strong><span> /　反应机理发现 · 示例 L4</span>
+    <strong>SDAR2</strong><span> / Mechanism discovery · L4</span>
   </div>
-  <button id="open-figure" aria-haspopup="dialog">查看完整研究图</button>
+  <button id="open-figure" aria-haspopup="dialog">View full figure</button>
 </header>
 <main>
-  <h1>只挪动两个甲基，<span>为什么反应就换了位置？</span></h1>
-  <p class="subtitle">L4 · 前沿科学研究级 <span>镍催化 Suzuki–Miyaura 偶联的位点选择性</span></p>
+  <h1>Why does moving two methyl groups <span>change the coupling site?</span></h1>
+  <p class="subtitle">L4 · Frontier research <span>Site selectivity in nickel-catalyzed Suzuki–Miyaura coupling</span></p>
   <section class="intro">
-    <b>研究者输入</b>
-    <p>改变联吡啶上两个甲基的位置，芳基化就从碳链末端转移到苄位。能否找出一个可计算的物理量，解释这种选择性反转？</p>
+    <b>Research question</b>
+    <p>Moving two methyl groups on bipyridine shifts arylation from the end of the chain to the benzylic carbon. Which computable property could explain this switch?</p>
   </section>
   <div class="row guide-title">
-    <h2>智能体自主科研流程</h2>
-    <small>按研究逻辑编排 · 时间轴为演示时间</small>
+    <h2>Agent research workflow</h2>
+    <small>Research stages · Times refer to the demo</small>
   </div>
-  <nav class="steps" aria-label="跳转到研究阶段">
-    <button><i>01</i>实验观察<small>定位位点选择性反转</small></button>
-    <button><i>02</i>提出假设<small>寻找三种竞争性解释</small></button>
-    <button><i>03</i>设计实验<small>选取变量与对照组</small></button>
-    <button><i>04</i>比较结果<small>逐项检验计算证据</small></button>
-    <button><i>05</i>筛选描述符<small>判断哪项指标最稳定</small></button>
+  <nav class="steps" aria-label="Jump to a research stage">
+    <button><i>01</i>Observe<small>Identify the shift in selectivity</small></button>
+    <button><i>02</i>Hypothesize<small>Propose three explanations</small></button>
+    <button><i>03</i>Design tests<small>Choose variables and controls</small></button>
+    <button><i>04</i>Compare<small>Evaluate each prediction</small></button>
+    <button><i>05</i>Select<small>Find a consistent descriptor</small></button>
   </nav>
-  <section id="player" aria-label="SDAR2 机理发现动态演示">
+  <section id="player" aria-label="SDAR2 mechanism discovery demo">
     <div class="controls">
       <div class="playback">
-        <button id="rt-play" aria-label="暂停"></button>
-        <div id="rt-speeds" role="group" aria-label="演示倍速">
+        <button id="rt-play" aria-label="Pause"></button>
+        <div id="rt-speeds" role="group" aria-label="Playback speed">
           <button data-speed="0.5">0.5×</button><button data-speed="1" aria-pressed="true">1×</button><button data-speed="1.5">1.5×</button><button data-speed="2">2×</button>
         </div>
         <span class="timer"><b id="rt-clock">00:00</b> / 01:52</span>
       </div>
       <div class="track">
-        <input type="range" id="axis-slider" min="0" max="112" value="0" step="0.1" aria-label="演示时间轴">
+        <input type="range" id="axis-slider" min="0" max="112" value="0" step="0.1" aria-label="Demo timeline">
       </div>
       <div class="skip">
-        <button id="prev">上一步</button><button id="next">下一步</button>
-        <button id="reset" aria-label="从头重播">↻ 重播</button>
+        <button id="prev">Back</button><button id="next">Next</button>
+        <button id="reset" aria-label="Replay from the start">↻ Replay</button>
       </div>
     </div>
     <div class="stage">
@@ -524,12 +549,12 @@
         <div id="narration" aria-live="polite" aria-atomic="true">
           <h2 id="action"></h2><p id="explain"></p>
         </div>
-        <div id="substeps" aria-label="当前阶段的研究步骤"></div>
+        <div id="substeps" aria-label="Steps in the current stage"></div>
       </section>
       <section class="model">
-        <div class="label"><b id="ligand"></b><button id="restore" title="恢复初始视角">重置视角</button></div>
-        <canvas id="view" tabindex="0" role="img" aria-label="镍配合物三维结构，可拖动或按方向键旋转"></canvas>
-        <div class="legend"><span>Ni</span><span>Br</span><span>H</span><span>N</span><span>甲基碳</span></div>
+        <div class="label"><b id="ligand"></b><button id="restore" title="Restore the initial view">Reset view</button></div>
+        <canvas id="view" tabindex="0" role="img" aria-label="3D nickel complex. Drag or use the arrow keys to rotate."></canvas>
+        <div class="legend"><span>Ni</span><span>Br</span><span>H</span><span>N</span><span>Methyl C</span></div>
         <small id="model-note"></small>
       </section>
       <section class="visual">
@@ -540,23 +565,23 @@
     </div>
   </section>
   <template id="reaction">    <figure class="scheme">
-      <svg viewBox="8 29 396 82" role="img" aria-label="配体 L1 至 L3 以原位偶联为主，配体 L4 以迁移偶联为主">
+      <svg viewBox="8 29 396 82" role="img" aria-label="Ligands L1–L3 favor terminal coupling. L4 favors benzylic coupling.">
         <clipPath id="rx8"><rect x="8" y="29" width="396" height="82"/></clipPath><g clip-path="url(#rx8)"><use href="#plate"/></g>
       </svg>
-      <svg viewBox="409 29 340 82" role="img" aria-label="四种联吡啶配体依次为无取代、5,5′、4,4′ 和 6,6′ 二甲基取代">
+      <svg viewBox="409 29 340 82" role="img" aria-label="Bipyridine ligands in order from left to right are unsubstituted, 5,5′-dimethyl, 4,4′-dimethyl and 6,6′-dimethyl.">
         <clipPath id="rx409"><rect x="409" y="29" width="340" height="82"/></clipPath><g clip-path="url(#rx409)"><use href="#plate"/></g>
       </svg>
-      <figcaption>L1–L4 为配体编号。邻位取代的配体为 <b class="red">L4</b>（6,6′-二甲基联吡啶）。</figcaption>
+      <figcaption>L1–L4 identify the ligands. <b class="red">L4</b> is the ortho isomer (6,6′-dimethylbipyridine).</figcaption>
     </figure>
   </template>
 </main>
-<dialog aria-label="完整研究图">
+<dialog aria-label="Full study figure">
   <div class="row">
-    <strong>镍催化偶联的位点选择性</strong>
-    <div><button id="zoom">放大</button><button id="close-figure">关闭</button></div>
+    <strong>Site selectivity in nickel-catalyzed coupling</strong>
+    <div><button id="zoom">Zoom in</button><button id="close-figure">Close</button></div>
   </div>
   <div class="viewer">
-    <svg viewBox="0 0 756 546" role="img" aria-label="配体如何调控镍催化 Suzuki–Miyaura 偶联的位点选择性，含三种假设的计算证据及各配体的离面距离和弯曲能">
+    <svg viewBox="0 0 756 546" role="img" aria-label="Ligand effects on site selectivity in nickel-catalyzed Suzuki–Miyaura coupling. The figure compares three hypotheses and shows hydride displacement and bending energy for each ligand.">
       <defs>
         <clipPath id="study-title"><rect x="76" width="454" height="28"/></clipPath>
         <clipPath id="study-data"><rect y="28" width="756" height="518"/><rect x="530" width="226" height="28"/></clipPath>
@@ -574,7 +599,7 @@
   document.querySelector('#close-figure').onclick = () => dialog.close();
   zoom.onclick = viewer.onclick = () => {
     if (document.body.dataset.figureStatus === 'error') return;
-    zoom.textContent = viewer.classList.toggle('zoom') ? '缩小' : '放大';
+    zoom.textContent = viewer.classList.toggle('zoom') ? 'Zoom out' : 'Zoom in';
   };
 
   // Case 2, in figure order: bpy, 5,5′-Me₂, 4,4′-Me₂, 6,6′-Me₂.
@@ -681,28 +706,28 @@
 
   // Narrative time groups the validated results by hypothesis, not by job timestamp.
   const scenes = [
-    [0,0,'原位偶联','先确定哪一组发生变化','在镍催化的 Suzuki–Miyaura 偶联中，无取代、5,5′ 和 4,4′ 三种联吡啶都以碳链末端偶联为主。先把这三组作为对照。'],
-    [5,0,'迁移偶联','移动甲基，成键位置反转','把两个甲基移到靠近氮原子的 6,6′ 位后，芳基主要接在苄位。要寻找的指标应当能区分邻位配体和其余三组。'],
-    [10,1,'电子效应','假设一 · 电子结构发生变化','甲基位置可能改变镍中心附近的电子分布。如果这是主因，轨道能隙等电子指标应当能区分两组配体。'],
-    [16,1,'配体共轭','假设二 · 环间扭转改变共轭','联吡啶的两个环可以相对扭转。若共轭变化主导反应，邻位体系扭转两环所需的能量应与对照组系统性不同。'],
-    [22,1,'空间位阻','假设三 · 甲基挤压配位空间','邻位甲基靠近镍上的氢和溴。若空间拥挤促使氢偏离配位平面，改变 Br–Ni–H 键角可能更容易。'],
-    [28,2,'建立对照','固定计算条件，只改变配体','以研究者提出的 [Ni(L)(Br)(H)] 为候选中间体，分别换入四种配体。在相同气相单重态条件下，用 GFN2-xTB 优化几何结构。'],
-    [34,2,'电子分析','比较轨道能级与键的响应','从四个预优化结构读取 HOMO 和 LUMO 能量，计算两者之差。另设 Ni–Br 距离扫描，比较拉伸这根键的能量代价。'],
-    [40,2,'扭转扫描','约束两个吡啶环的相对扭转','固定 N–C2–C2′–N′ 二面角的绝对值，让其余坐标自由弛豫。逐点比较四组配体偏离共平面构型的能量代价。'],
-    [46,2,'弯曲扫描','独立改变 Br–Ni–H 键角','每次只约束一个键角，同时记录相对能量和氢到 N–N–Br 平面的距离。若位阻假设成立，邻位体系应更易弯曲。'],
-    [51,2,'结构复核','核对结构和扫描点','研究者指出环间缺键、部分取代位置混用和缺少扫描点后，SDAR2 重建结构并补算。以下比较采用复核后的 60 个约束点。'],
-    [56,3,'轨道能隙','先看电子指标能否区分两组','逐个比较四种配合物的 HOMO–LUMO 能隙。蓝色表示原位偶联为主的三种配体，红色表示偏好迁移偶联的邻位配体。'],
-    [62,3,'几何影响','能隙最大，原因却难以分开','邻位体系的能隙为 1.132 eV，高于其余三组。但优化后的几何结构也变了，无法单独确定电子效应的贡献。'],
-    [67,3,'扭转至 24°','扭转能的差异能持续吗？','从 0° 向上扫描，比较每个角度的相对能量。如果邻位组始终偏高，就能用扭转代价区分两组配体。'],
-    [73,3,'扭转至 32°','再测一个角度，排序反转','24° 时邻位体系的扭转能最高，达到 0.95 kcal/mol。到 32° 时却降至 0.44 kcal/mol，变成四组最低。它无法稳定区分两类选择性。'],
-    [79,3,'弯曲能','转向镍中心的配位畸变','从 90° 开始逐点增大目标键角。比较相同角度下的弯曲能，检查邻位配体是否持续比另外三组更容易弯曲。'],
-    [86,3,'离面距离','用几何变化交叉检验','回看 100° 的结构。邻位体系中氢的离面距离为 1.711 Å，其余三组仅为 0.805–0.863 Å。氢更容易偏离平面，与较低的弯曲能一致。'],
-    [92,4,'筛选指标','哪项指标能稳定区分两组？','能隙受几何变化影响，扭转能的排序又随角度反转。只有弯曲能在 100°、110°、120° 和 130° 四个目标角上都把邻位体系排在最低。'],
-    [99,4,'关键描述符','选出 Br–Ni–H 键角弯曲能','目标角为 130° 时，邻位体系只需 5.30 kcal/mol，其余三组平均为 11.73 kcal/mol。这个能量差支持空间拥挤有利于配位畸变的解释。'],
-    [106,4,'实验建议','用弯曲能缩小配体筛选范围','若希望把芳基引入苄位，可优先测试弯曲能较低的同类配体。简化气相模型提供了筛选依据，尚不能确定完整反应路径或预测产物比例。']
+    [0,0,"Terminal site","Establish the control group","In nickel-catalyzed Suzuki–Miyaura coupling, unsubstituted bipyridine and its 5,5′- and 4,4′-dimethyl derivatives favor coupling at the chain end. These three ligands serve as controls."],
+    [5,0,"Site shift","Moving two methyl groups shifts the coupling site","Placing both methyl groups at the 6,6′ positions near nitrogen favors arylation at the benzylic carbon. A useful descriptor should distinguish this ortho-substituted ligand from the controls."],
+    [10,1,"Electronics","1 · The methyl groups alter electron distribution","Moving the methyl groups may redistribute electron density around nickel. If this drives the switch, electronic properties such as the orbital gap should separate the two groups."],
+    [16,1,"Conjugation","2 · Twisting the rings changes conjugation","The two pyridine rings can rotate relative to one another. If conjugation controls selectivity, twisting the rings should consistently cost a different amount of energy for the ortho isomer."],
+    [22,1,"Sterics","3 · The methyl groups crowd the nickel center","The ortho methyl groups sit near the hydride and bromide ligands. If crowding pushes the hydride out of the coordination plane, bending the Br–Ni–H angle may cost less energy."],
+    [28,2,"Controls","Change only the ligand","SDAR2 used the proposed intermediate [Ni(L)(Br)(H)] with each of the four ligands. It optimized all four structures with GFN2-xTB as gas-phase singlets."],
+    [34,2,"Orbitals","Compare orbital energies and bond stretching","SDAR2 calculated the HOMO–LUMO gap for each optimized structure. A separate scan of the Ni–Br distance measured the energy required to stretch that bond."],
+    [40,2,"Torsion","Twist the pyridine rings","SDAR2 fixed the magnitude of the N–C2–C2′–N′ dihedral angle and relaxed all other coordinates. At each angle, it compared the energy cost of twisting the rings out of plane."],
+    [46,2,"Bending","Vary the Br–Ni–H angle","At each fixed angle, SDAR2 recorded the relative energy and the distance from H to the N–N–Br plane. The steric hypothesis predicts easier bending with the ortho ligand."],
+    [51,2,"Checks","Check the structures and fill gaps in the scans","The researcher flagged a missing bond between rings, inconsistent substitution sites and missing scan points. SDAR2 rebuilt the structures and completed the calculations. The comparison uses all 60 checked points."],
+    [56,3,"Orbital gap","Can the orbital gap separate the groups?","SDAR2 compared the four HOMO–LUMO gaps. Blue marks the three ligands that favor terminal coupling. Red marks the ortho ligand that favors benzylic coupling."],
+    [62,3,"Geometry","Geometry complicates the comparison","The ortho complex has the largest gap at 1.132 eV. Its optimized geometry also differs, making it hard to isolate the electronic contribution."],
+    [67,3,"Twist to 24°","Does the torsion energy stay higher?","Starting at 0°, SDAR2 compared relative energies at each angle. Consistently higher torsion energy for the ortho complex would distinguish it from the controls."],
+    [73,3,"Twist to 32°","The ranking reverses at 32°","At 24°, the ortho complex has the highest torsion energy at 0.95 kcal/mol. At 32°, it has the lowest at 0.44 kcal/mol. Torsion energy fails to separate the groups consistently."],
+    [79,3,"Bend energy","Compare distortion at the nickel center","Starting at 90°, SDAR2 increased the target Br–Ni–H angle in steps. At each angle, it checked whether the ortho complex required less energy to bend than all three controls."],
+    [86,3,"H distance","Check the geometry at 100°","The hydride lies 1.711 Å outside the N–N–Br plane in the ortho complex, compared with 0.805–0.863 Å in the controls. The larger displacement agrees with the lower bending energy."],
+    [92,4,"Screening","Which property consistently separates the groups?","Geometry affects the orbital gap, and the torsion ranking reverses. Only bending energy ranks the ortho complex lowest at all four target angles of 100°, 110°, 120° and 130°."],
+    [99,4,"Descriptor","Select the Br–Ni–H bending energy","At 130°, bending costs 5.30 kcal/mol for the ortho complex versus an average of 11.73 kcal/mol for the controls. The difference supports the idea that steric crowding favors distortion at nickel."],
+    [106,4,"Next test","Use bending energy to screen ligands","For benzylic arylation, test related ligands with low bending energies first. This simplified gas-phase model can guide screening. It cannot establish the full mechanism or predict product ratios."]
   ];
   const targets={A:[2.4,2.7,3,3.3,3.6],B:[0,8,16,24,32],C:[90,100,110,120,130]};
-  const names=['无取代','5,5′-二甲基','4,4′-二甲基','6,6′-二甲基'];
+  const names=['Unsubstituted','5,5′-Dimethyl','4,4′-Dimethyl','6,6′-Dimethyl'];
   const stages=Array.from(document.querySelectorAll('.steps button'));
   const stageTitles=stages.map(btn=>btn.childNodes[1].textContent);
   const starts=stages.map((_,i)=>scenes.find(s=>s[1]===i)[0]);
@@ -738,7 +763,7 @@
     return items.map(([key,value],i)=>{
       const pending=conceal && i>active;
       return '<div class="viz-row '+(pending?'pending':i===active?'active':'')+'"><strong>'+
-        (pending?'假设 '+(i+1):key)+'</strong><span>'+(pending?'待提出':value)+'</span></div>';
+        (pending?'Hypothesis '+(i+1):key)+'</strong><span>'+(pending?'Pending':value)+'</span></div>';
     }).join('');
   }
   function chart(kind,n) {
@@ -764,13 +789,13 @@
         data.forEach((v,i)=>svg+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="'+(i===n?4:2.8)+'" fill="white" stroke="'+color+'" stroke-width="1.8"/>');
       });
     }
-    return svg+'</svg><div class="key"><span class="blue">L1–L3 · 原位偶联</span><span class="red">L4 · 迁移偶联</span></div>';
+    return svg+'</svg><div class="key"><span class="blue">L1–L3 · Terminal coupling</span><span class="red">L4 · Benzylic coupling</span></div>';
   }
   function scanView(kind,n) {
     const mean=structures.slice(0,3).reduce((v,m)=>v+m[kind][n].energy,0)/3;
     const red=structures[3][kind][n].energy;
-    visual(kind==='B'?'环间扭转能':'Br–Ni–H 弯曲能','ΔE · kcal/mol',chart(kind,n),
-      '<b>'+targets[kind][n]+'°</b>　<span class="blue">L1–L3 均值 '+mean.toFixed(2)+'</span>　<b class="red">L4 '+red.toFixed(2)+'</b>');
+    visual(kind==='B'?'Torsion energy':'Br–Ni–H bending energy','ΔE · kcal/mol',chart(kind,n),
+      '<b>'+targets[kind][n]+'°</b> <span class="blue">L1–L3 mean '+mean.toFixed(2)+'</span> <b class="red">L4 '+red.toFixed(2)+'</b>');
   }
   function paintModel() {
     if(mol) drawMol(mol.model,mol.xyz,mol.focus,time);
@@ -791,13 +816,13 @@
     frameKey=key;
     const model=structures[k], frame=kind?model[kind][n]:null;
     mol={model,xyz:frame?frame.xyz:model.pre,focus:kind||focus};
-    $('ligand').textContent='配体 L'+(k+1)+' · '+names[k];
+    $('ligand').textContent='Ligand L'+(k+1)+' · '+names[k];
     const unit=kind==='A'?' Å':'°';
-    $('model-note').textContent=kind?'目标 '+targets[kind][n]+unit+' · 优化后 '+Math.abs(frame.actual).toFixed(kind==='A'?2:1)+unit:
-      '候选中间体 [Ni(L)(Br)(H)] · 拖动旋转';
+    $('model-note').textContent=kind?'Target '+targets[kind][n]+unit+' · Optimized '+Math.abs(frame.actual).toFixed(kind==='A'?2:1)+unit:
+      'Proposed [Ni(L)(Br)(H)] · Drag to rotate';
     if(i<2) {
-      visual('实验观察','L1–L4 为配体编号',$('reaction').innerHTML,
-        i===0?'<b class="blue">L1–L3</b>　芳基接在碳链末端':'<b class="red">L4 · 邻位取代</b>　芳基接在苄位');
+      visual('Observed selectivity','Ligands L1–L4',$('reaction').innerHTML,
+        i===0?'<b class="blue">L1–L3</b> Arylation at the chain end':'<b class="red">L4 · Ortho</b> Arylation at the benzylic site');
       // Mark the observed coupling product and its ligand group in the original figure.
       const mark=(svg,x,y,w,h)=>{
         const rect=document.createElementNS('http://www.w3.org/2000/svg','rect');
@@ -809,35 +834,35 @@
       mark(products,269,i?75:30,132,i?35:37);
       mark(ligands,i?663:410,30,i?84:251,80);
     } else if(i<5) {
-      visual('竞争性假设','预期差异',rows([
-        ['电子效应','前线轨道能隙能够区分两组'],
-        ['配体共轭','环间扭转的能量代价持续不同'],
-        ['空间位阻','邻位体系更容易发生配位畸变']
-      ],i-2,true),['比较电子结构','检查环间扭转','检查镍中心的构型变化'][i-2]);
+      visual('Competing hypotheses','Prediction',rows([
+        ['Electronics','The orbital gap separates the groups'],
+        ['Conjugation','Torsion energies differ consistently'],
+        ['Sterics','The ortho complex bends more easily']
+      ],i-2,true),['Compare electronic structures','Check the twist between rings','Check the geometry around nickel'][i-2]);
     } else if(i===5) {
-      visual('四组配体模型','GFN2-xTB',rows(names.map((s,j)=>['L'+(j+1)+' · '+s,j===3?'迁移偶联为主':'原位偶联为主']),k),'中性 · 气相 · 单重态');
+      visual('Four ligand models','GFN2-xTB',rows(names.map((s,j)=>['L'+(j+1)+' · '+s,j===3?'Favors benzylic coupling':'Favors terminal coupling']),k),'Neutral · Gas phase · Singlet');
     } else if(i<10) {
-      const plan=['Ni–Br 距离','环间二面角','Br–Ni–H 角'];
-      const list=plan.map((name,j)=>[name,targets['ABC'[j]].map((v,l)=>'<span class="'+(i===j+6&&n===l?'red':'')+'">'+v+'</span>').join('　')+(j?'°':' Å')]);
-      visual(i===9?'复核后的扫描方案':'约束几何优化','每项 5 点',rows(list,i-6),
-        i===9?'<b class="blue">4 种配体 × 3 项扫描 × 5 点 = 60 个结构</b>':'仅约束一项，其余坐标自由弛豫');
+      const plan=['Ni–Br distance','Ring dihedral','Br–Ni–H angle'];
+      const list=plan.map((name,j)=>[name,targets['ABC'[j]].map((v,l)=>'<span class="'+(i===j+6&&n===l?'red':'')+'">'+v+'</span>').join(' ')+(j?'°':' Å')]);
+      visual(i===9?'Verified scan plan':'Constrained optimization','5 points each',rows(list,i-6),
+        i===9?'<b class="blue">4 ligands × 3 scans × 5 points = 60 structures</b>':'Fix one coordinate and relax the rest');
     } else if(i<12) {
-      visual('HOMO–LUMO 能隙','eV',chart('gap',k),'配体 L'+(k+1)+'　<b class="'+(k===3?'red':'blue')+'">'+gaps[k].toFixed(3)+' eV</b>');
+      visual('HOMO–LUMO gap','eV',chart('gap',k),'Ligand L'+(k+1)+' <b class="'+(k===3?'red':'blue')+'">'+gaps[k].toFixed(3)+' eV</b>');
     } else if(i<15) {
       scanView(kind,n);
     } else if(i===15) {
-      visual('氢到 N–N–Br 平面的距离','目标角 100°',rows(names.map((s,j)=>['L'+(j+1)+' · '+s,structures[j].C[1].h.toFixed(3)+' Å']),3),'氢的离面距离约为对照组的两倍');
+      visual('H distance from the N–N–Br plane','Target angle 100°',rows(names.map((s,j)=>['L'+(j+1)+' · '+s,structures[j].C[1].h.toFixed(3)+' Å']),3),'H lies about twice as far out of plane as in the controls');
     } else if(i===16) {
-      visual('逐项筛选证据','与实验分组比较',rows([
-        ['轨道能隙','存在差异，但几何变化也有影响'],
-        ['环间扭转能','24° 最高，32° 最低，排序反转'],
-        ['键角弯曲能','100° 至 130° 各点均最低']
-      ],2),'保留能稳定区分两组的指标');
+      visual('Screen descriptors','Ortho vs. controls',rows([
+        ['Orbital gap','Geometry also affects the gap'],
+        ['Torsion energy','Highest at 24°, lowest at 32°'],
+        ['Bending energy','Lowest at every point from 100° to 130°']
+      ],2),'Keep the descriptor that consistently separates the groups');
     } else {
-      visual('Br–Ni–H 键角弯曲能','目标角 130°',
-        rows([['L1–L3 均值','11.73 kcal/mol'],['L4 邻位体系','5.30 kcal/mol']],1)+
-        '<div class="metric">弯曲能低约 <em>55%</em></div>',
-        i===17?'关键描述符 · 配位畸变的能量代价':'为苄位偶联筛选候选配体');
+      visual('Br–Ni–H bending energy','Target angle 130°',
+        rows([['L1–L3 mean','11.73 kcal/mol'],['L4 · Ortho','5.30 kcal/mol']],1)+
+        '<div class="metric">Bending energy is <em>55%</em> lower</div>',
+        i===17?'Key descriptor · Energy cost of distorting the nickel complex':'Screen ligands for benzylic coupling');
     }
   }
   function paint() {
@@ -892,7 +917,7 @@
   function sync(){
     cancelAnimationFrame(raf);
     lastTick=0;
-    $('rt-play').setAttribute('aria-label',playing?'暂停':time>=duration?'重新播放':'播放');
+    $('rt-play').setAttribute('aria-label',playing?'Pause':time>=duration?'Replay':'Play');
     $('rt-play').innerHTML='<svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="'+
       (playing?'M3 2h3v12H3zM10 2h3v12h-3z':'M4 2l10 6-10 6z')+'"/></svg>';
     if(playing && visible && !document.hidden && !dialog.open) raf=requestAnimationFrame(tick);
