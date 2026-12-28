@@ -55,7 +55,7 @@ header {
   border-bottom: 1px solid #94a3b852;
   box-shadow: 0 8px 28px #0f172a0d;
 }
-.bar,.logo,nav,.git,.btn,.legend,.legend span,.controls,figcaption {
+.bar,.logo,nav,.git,.btn,.legend,.legend span {
   display: flex; align-items: center;
 }
 .bar { justify-content: space-between; height: var(--header); gap: 18px }
@@ -269,22 +269,14 @@ h1 {
 }
 #visual { min-width: 0 }
 #blocks { display: block; width: 100%; margin: -3% 0 -1%; aspect-ratio: 760/560 }
-figcaption { justify-content: center; flex-wrap: wrap; gap: 26px; font-size: 14px; font-weight: 500 }
-#visual figcaption { color: #455978; letter-spacing: -.01em }
-#visual .legend span:first-child::before { background: #438bff }
-#visual .legend span:nth-child(2)::before { background: #03c7ce }
-#visual .legend span:last-child::before { background: #c7dcff; border: 1px solid #9ebaf0 }
-.legend { gap: 16px; flex-wrap: wrap }
+.legend {
+  justify-content: center; flex-wrap: wrap; gap: 16px;
+  font-size: 14px; font-weight: 500; color: #455978; letter-spacing: -.01em;
+}
 .legend span { gap: 7px }
-.legend span::before { content: ""; width: 10px; height: 10px; background: var(--blue); border-radius: 3px }
-.legend span+span::before { background: var(--green) }
-.legend span:nth-child(3)::before { background: #c5dafa; border: 1px solid #9fbff4 }
-.controls { gap: 5px }
-.controls button { border: 1px solid var(--rule); background: #ffffffb5; height: 34px; border-radius: 8px; padding: 0 12px; font-weight: 550 }
-.controls button:hover { color: var(--accent) }
-#play { display: grid; place-items: center; width: 34px; padding: 0 }
-#play::after { content: ""; width: 3px; border-inline: 3px solid; height: 11px }
-#play.paused::after { border: 6px solid transparent; border-left: 9px solid; border-right: 0; width: 0; height: 0; margin-left: 3px }
+.legend span::before { content: ""; width: 10px; height: 10px; background: #438bff; border-radius: 3px }
+.legend span:nth-child(2)::before { background: #03c7ce }
+.legend span:last-child::before { background: #c7dcff; border: 1px solid #9ebaf0 }
 #benchmarks { --fill: #e6e6e6 }
 .bench-key li:first-child, .bench-column:first-child { --fill: #316ef6 }
 .bench-panel {
@@ -628,8 +620,7 @@ footer .logo { margin-right: auto }
 @media(max-width:1100px) {
   .wrap { width: 90% }
   .hero .wrap { grid-template-columns: 43% 57%; padding-block: 52px }
-  #visual figcaption { gap: 14px; font-size: 13px }
-  .legend { gap: 12px }
+  .legend { gap: 12px; font-size: 13px }
   .hero p { max-width: 21em }
 }
 @media(max-width:950px) {
@@ -640,9 +631,8 @@ footer .logo { margin-right: auto }
   nav { grid-column:1/-1; justify-content:space-between; gap:0 }
   h1 { font-size: 10vw }
   .hero .wrap { grid-template-columns: 44% 56% }
-  #visual figcaption { gap: 10px }
-  #visual .legend { gap: 10px }
-  #visual .legend span { gap: 5px }
+  .legend { gap: 10px }
+  .legend span { gap: 5px }
 }
 @media(max-width:790px) {
   .wrap { width: 89% }
@@ -658,9 +648,6 @@ footer .logo { margin-right: auto }
   .highlights { grid-template-columns: 1fr 1fr; row-gap: 26px }
   .highlights div:nth-child(3) { border: 0 }
   .projects { grid-template-columns: 1fr; gap: 24px }
-  .legend { gap: 10px }
-  #visual figcaption { row-gap: 14px }
-  #visual figcaption { justify-content: center }
   footer .bar { gap: 16px; flex-wrap: wrap; height: auto; justify-content: start; padding: 28px 0 }
   footer .logo { width: 100% }
 }
@@ -678,7 +665,6 @@ footer .logo { margin-right: auto }
   .highlights dd:last-child { font-size: 12px }
 }
 @media(max-width:390px) {
-  .legend { font-size: 13px }
   nav { font-size: 12px }
   .specs dt { font-size: 10px }
   .highlights { width: 96% }
@@ -744,8 +730,7 @@ footer .logo { margin-right: auto }
         </div>
         <figure id="visual">
 <canvas id="blocks" width="760" height="560" role="img" aria-label="Block diffusion illustration. Each active block contains 32 token positions."></canvas>
-<figcaption><div class="legend"><span>Refined</span><span>Active block</span><span>Masked</span></div>
-<div class="controls"><button id="mode" title="Switch between 3D and grid" aria-label="Show grid view">Grid</button><button id="play" aria-label="Pause animation" title="Pause animation"></button></div></figcaption>
+<figcaption class="legend"><span>Refined</span><span>Active block</span><span>Masked</span></figcaption>
 </figure>
       </div>
     </div>
@@ -1033,7 +1018,7 @@ addEventListener('scroll',highlight,{passive:true})
 addEventListener('resize',highlight)
 addEventListener('hashchange',highlight)
 
-// Two 4 × 8 blocks share each slice of the cube. Both views use the same tokens.
+// Two 4 × 8 blocks share each slice of the cube.
 const blockRows = 4
 const blockColumns = 8
 const blockSize = blockRows * blockColumns
@@ -1045,8 +1030,8 @@ panel.width = 760 * scale
 panel.height = 560 * scale
 c.scale(scale,scale)
 let elapsed = 6800
-let running = !matchMedia('(prefers-reduced-motion: reduce)').matches
-let grid = false, visible = true, last = 0, frameId = 0
+const running = !matchMedia('(prefers-reduced-motion: reduce)').matches
+let visible = true, last = 0, frameId = 0
 
 // Pre-render the beveled faces once so animation only needs to move the tiles.
 function tile(top, left, right, edge) {
@@ -1088,7 +1073,7 @@ for(let z=0; z<blockColumns; z++) {
       const block = 2*slice + Math.floor(row/blockRows)
       const index = block*blockSize + (row%blockRows)*blockColumns + z
       tokens.push({
-        row: row%blockRows, block, z,
+        block,
         x: 354+(slice+row-7)*25,
         y: 375+(row-slice)*12-z*28,
         seed: random(index),
@@ -1118,28 +1103,11 @@ function glow(x,y,width,height,color) {
   c.fillRect(-1,-1,2,2)
   c.restore()
 }
-function drawGrid(active,t) {
-  for(const {block,row,z,seed} of tokens) {
-    const x = 61+164*(block%4)+18*z
-    const y = 111+102*Math.floor(block/4)+18*row
-    c.fillStyle = block<active ? '#407cff' : '#c1d6fa'
-    if(block===active) c.fillStyle = seed<t ? '#65e5ed' : '#00b9ca'
-    c.beginPath()
-    c.roundRect(x,y,15,15,2)
-    c.fill()
-  }
-  c.fillStyle='#223c65'
-  c.font='500 19px Inter, sans-serif'
-  c.fillText(blockSize+' tokens per block',61,82)
-  c.font='17px monospace'
-  c.fillText('Block '+(active+1)+' / '+blockCount,556,82)
-}
 function draw() {
   const phase = elapsed/900%blockCount
   const active = Math.floor(phase)
   const t = phase-active
   c.clearRect(0,0,760,560)
-  if(grid) return drawGrid(active,t)
   const seconds=elapsed/1000
   glow(357,424,320,100,'#266aff38')
   glow(380,260,340,270,'#81c2ff30')
@@ -1202,17 +1170,7 @@ function render(time){
 function sync(){
   cancelAnimationFrame(frameId)
   last=0
-  $('#play').classList.toggle('paused',!running)
-  $('#play').title=running?'Pause animation':'Play animation'
-  $('#play').setAttribute('aria-label',$('#play').title)
   render(0)
-}
-$('#play').onclick=()=>{running=!running;sync()}
-$('#mode').onclick=()=>{
-  grid=!grid
-  $('#mode').textContent=grid?'3D':'Grid'
-  $('#mode').setAttribute('aria-label',grid?'Show 3D view':'Show grid view')
-  draw()
 }
 new IntersectionObserver(([entry])=>{
   if (visible === entry.isIntersecting) return
