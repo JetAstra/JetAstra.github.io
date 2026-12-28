@@ -236,13 +236,13 @@ h1 {
   border-bottom:1px solid var(--rule);
 }
 .sampler .bench-caption { border-top: 1px solid var(--rule); background: var(--paper); padding-inline: 2% }
-/* Reserve the playback bar and the SVG's viewBox, even before the frame loads. */
+/* Reserve the SVG's viewBox before the frame loads. */
 #attention, #sampler { display:block; border:0; width:100% }
-#attention { height:calc(57px + 100cqw * 714 / 1280) }
-#sampler { height:calc(57px + 100cqw * 680 / 1280) }
+#attention { height:calc(1px + 100cqw * 714 / 1280) }
+#sampler { height:calc(1px + 100cqw * 680 / 1280) }
 @container (max-width:780px) {
-  #attention { height:calc(57px + 100cqw * 1486 / 632) }
-  #sampler { height:calc(57px + 100cqw * 1360 / 630) }
+  #attention { height:calc(1px + 100cqw * 1486 / 632) }
+  #sampler { height:calc(1px + 100cqw * 1360 / 630) }
 }
 @media(max-width:600px) {
   .sampler-heading { padding:12px 14px; font-size:16px }
@@ -785,12 +785,12 @@ footer .logo { margin-right: auto }
     <div class="sampler">
       <h3 class="sampler-heading">SDAR2 · Attention</h3>
       <iframe title="SDAR2 Attention from Gated DeltaNet to sliding-window attention"
-              data-src="attention.html?embed=1" id="attention"></iframe>
+              data-src="attention.html?embed=1&amp;v=2" id="attention"></iframe>
     </div>
     <div class="sampler">
       <h3 class="sampler-heading">SDAR2 · Causal Sampler Head · Four-token example</h3>
       <iframe title="SDAR2 decoding with and without a Causal Sampler Head"
-              data-src="sampler.html?embed=1" id="sampler"></iframe>
+              data-src="sampler.html?embed=1&amp;v=2" id="sampler"></iframe>
       <p class="bench-caption">The backbone predicts the first token. The causal sampler refines the next three predictions, allowing SDAR2 to generate all four tokens in one backbone pass instead of three.</p>
     </div>
   </section>

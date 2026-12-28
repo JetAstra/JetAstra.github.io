@@ -277,52 +277,15 @@
         height: 680px !important;
       }
     }
-    /* The homepage embeds the animated comparison and its playback controls. */
-    .embedded {
-      --accent:#164be7;
-      --accent-soft:#e1edff;
-      --surface-tint:#ebf3ff;
-      --bg:white;
-      --font-sans:-apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
-    }
-    .embedded .topbar, .embedded .caption-card { display:none }
+    /* The homepage shows only the animated diagram. */
+    .embedded { --bg:white }
+    .embedded .topbar, .embedded .controls-card, .embedded .caption-card { display:none }
     .embedded .page, .embedded .figure-frame {
       margin:0;
       padding:0;
       border:0;
       border-radius:0;
       overflow:visible;
-    }
-    .embedded .controls-card {
-      margin:0;
-      height:56px;
-      padding:0 2%;
-      border:0;
-      border-radius:0;
-      background:#f1f6ff;
-      border-bottom:1px solid #d5e1f3;
-      flex-wrap:nowrap;
-    }
-    .embedded .scrubber-wrap { min-width:0; max-width:none }
-    .embedded .scrubber { min-width:0 }
-    .embedded .ctrl-left, .embedded .ctrl-right { flex-wrap:nowrap }
-    .embedded .phase-chip {
-      font-size:13px;
-      width:300px;
-      color:#37415b;
-      background:transparent;
-      padding:0;
-    }
-    .embedded .btn, .embedded .btn-play { height:32px; font-weight:600 }
-    .embedded .time-readout { font-size:12px; min-width:90px }
-    @media (max-width:780px) {
-      .embedded .phase-chip { display:none }
-      .embedded .controls-card { padding-inline:10px; gap:8px }
-      .embedded .ctrl-right { gap:4px }
-      .embedded .btn { padding:3px 7px }
-    }
-    @media (max-width:440px) {
-      .embedded .time-readout { display:none }
     }
   </style>
   <script>
@@ -1289,18 +1252,20 @@
       // =====================================================================
       function renderContinuous(t) {
         const isFinalStatic = t >= 8150;
-        const phaseChip = el('phase-chip');
+        if (!embedded) {
+          const phaseChip = el('phase-chip');
 
-        if (t < 1900) {
-          phaseChip.textContent = 'First backbone pass for both methods';
-        } else if (t < 3100) {
-          phaseChip.textContent = 'Backbone seed · Sampler refines positions 1–3';
-        } else if (t < 5550) {
-          phaseChip.textContent = 'Standard decoding · Second pass';
-        } else if (t < 7500) {
-          phaseChip.textContent = 'Standard decoding · Third pass';
-        } else {
-          phaseChip.textContent = 'Backbone passes · Standard 3, accelerated 1';
+          if (t < 1900) {
+            phaseChip.textContent = 'First backbone pass for both methods';
+          } else if (t < 3100) {
+            phaseChip.textContent = 'Backbone seed · Sampler refines positions 1–3';
+          } else if (t < 5550) {
+            phaseChip.textContent = 'Standard decoding · Second pass';
+          } else if (t < 7500) {
+            phaseChip.textContent = 'Standard decoding · Third pass';
+          } else {
+            phaseChip.textContent = 'Backbone passes · Standard 3, accelerated 1';
+          }
         }
 
         // -------------------------------------------------------------------
@@ -1643,14 +1608,17 @@
 
       function syncPlayUi() {
         syncFrames();
+        if (embedded) return;
         iconPause.style.display = playing ? 'block' : 'none';
         iconPlay.style.display = playing ? 'none' : 'block';
       }
 
       function setTime(ms) {
         currentMs = ((ms % DURATION) + DURATION) % DURATION;
-        scrubber.value = String(Math.round(currentMs));
-        timeReadout.textContent = (currentMs / 1000).toFixed(2) + 's / 10.0s';
+        if (!embedded) {
+          scrubber.value = String(Math.round(currentMs));
+          timeReadout.textContent = (currentMs / 1000).toFixed(2) + 's / 10.0s';
+        }
         renderContinuous(currentMs);
       }
 
