@@ -69,8 +69,7 @@ body {
   color: var(--ink);
 }
 
-.num, .clock-now, .clock-max, .col-tps-num, .bond-strip, .chem-barrier,
-.ledger-table td {
+.num, .clock-now, .clock-max, .col-tps-num, .bond-strip, .chem-barrier {
   font-variant-numeric: tabular-nums;
 }
 
@@ -1087,11 +1086,6 @@ select:focus-visible,
   scroll-margin-top: 72px;
 }
 
-.ledger-section {
-  padding-top: 56px;
-  scroll-margin-top: 72px;
-}
-
 .block-head {
   display: flex;
   align-items: flex-end;
@@ -1266,50 +1260,6 @@ select:focus-visible,
   color: var(--model-accent);
 }
 
-/* ─────────────────────────── OPEN EDITORIAL TABLE (NO VERTICAL GRIDLINES) ─────────────────────────── */
-.table-wrap {
-  overflow-x: auto;
-}
-
-.ledger-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-}
-
-.ledger-table th,
-.ledger-table td {
-  padding: 13px 16px;
-  text-align: left;
-  border-bottom: 1px solid var(--hairline);
-  vertical-align: middle;
-}
-
-.ledger-table thead th {
-  border-bottom: 1px solid var(--hairline-strong);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.ledger-table thead th.col-hero {
-  color: var(--accent);
-}
-
-.ledger-table tbody th {
-  width: 240px;
-  font-weight: 500;
-  color: var(--ink-2);
-}
-
-.ledger-table tbody td {
-  color: var(--ink);
-}
-
-.ledger-table tbody td.col-hero {
-  background: var(--accent-soft);
-}
-
 /* ─────────────────────────── FOOTER ─────────────────────────── */
 .sheet-footer {
   display: flex;
@@ -1354,7 +1304,6 @@ select:focus-visible,
   .controls-bar { padding-inline: 0; }
   .speed-group button { padding-inline: 5px; }
   .axis-scrubber-wrap { flex-basis: 100%; }
-  .ledger-table { min-width: 640px; }
   .topbar-inner, .page { padding-left: 16px; padding-right: 16px; }
   .topbar-meta { display: none; }
   .hero { padding: 22px 0 18px; }
@@ -1434,14 +1383,11 @@ select:focus-visible,
       .work-panel { padding-top: 7px; gap: 6px; }
       .work-current { gap: 2px; height: 47px; }
 
-      .timeline-block, .ledger-section { padding-top: 18px; }
+      .timeline-block { padding-top: 18px; }
       .block-head { margin-bottom: 9px; gap: 6px 12px; }
       .block-head p, .budget-note { font-size: 12px; margin: 0; }
       .chart-legend { gap: 5px 10px; }
       .chart-wrap { padding: 8px; }
-      .ledger-table { font-size: 12px; }
-      .ledger-table th, .ledger-table td { padding: 7px 10px; }
-      .ledger-table tbody th { width: 18%; }
       .sheet-footer { margin-top: 16px; padding-top: 10px; }
 
       @media (min-width: 760px) {
@@ -1522,7 +1468,6 @@ select:focus-visible,
         .toggle-btn, .speed-group button, .clock-readout, .clock-max { font-size: 11.5px; }
         .speed-group button { padding-inline: 3px; }
         .axis-scrubber-wrap { height: 30px; padding-top: 5px; }
-        .ledger-table th, .ledger-table td { padding: 6px; }
       }
       @media (max-width: 589px) {
         .input-quote { line-height: 1.45; text-wrap: pretty; }
@@ -1555,7 +1500,6 @@ select:focus-visible,
     .proposal-flow li::before { width: 6px; height: 6px; }
     .decode-head { height: auto; min-height: 20px; flex-wrap: wrap; gap: 1px 4px; }
     .decode-tag { margin-left: auto; }
-    .ledger-table td { overflow-wrap: anywhere; }
     .specimen-col { container-type: inline-size; }
     .view-label { white-space: normal; line-height: 1.2; }
     .work-current { height: auto; min-height: 52px; }
@@ -1706,16 +1650,6 @@ select:focus-visible,
         <div class="chart-wrap">
           <svg id="rt-chart" viewBox="0 0 1280 356" role="img" aria-label="Cumulative output tokens and calculation timelines for four models. Drag to replay."></svg>
         </div>
-      </div>
-    </section>
-
-    <section class="ledger-section" aria-labelledby="ledger-title">
-      <div class="block-head">
-        <h2 id="ledger-title">Runtime and results</h2>
-        <p class="budget-note">Each model had 300 minutes. SDAR2 verified the transition state and reaction path in 251 minutes. The other three models found no valid transition state within the time limit.</p>
-      </div>
-      <div class="table-wrap">
-        <table class="ledger-table" id="summary-table"></table>
       </div>
     </section>
 
@@ -3784,46 +3718,6 @@ function buildInferenceSummary() {
   document.getElementById('inference-summary').replaceChildren(...cards)
 }
 
-function buildSummaryTable() {
-  const table = document.getElementById('summary-table')
-  table.innerHTML = ''
-  const thead = el('thead')
-  const htr = el('tr')
-  htr.append(el('th', '', 'Metric'))
-  MODELS.forEach(m => {
-    const th = el('th', m.key === 'sdar' ? 'col-hero' : '', m.name)
-    th.scope = 'col'
-    htr.append(th)
-  })
-  thead.append(htr)
-  table.append(thead)
-
-  const tbody = el('tbody')
-  const addRow = (label, value) => {
-    const tr = el('tr')
-    const th = el('th', '', label)
-    th.scope = 'row'
-    tr.append(th)
-    MODELS.forEach(m => {
-      tr.append(el('td', m.key === 'sdar' ? 'col-hero' : '', value(m)))
-    })
-    tbody.append(tr)
-  }
-
-  addRow('Total runtime', m => fmtMin(m.wall))
-  addRow('Jobs (successful / total)', m => `${m.counts.calcOk} / ${m.counts.calcTotal}`)
-  addRow('Method', m => m.method)
-  addRow('Imaginary frequency νᵢ', frequencyText)
-  addRow('Activation barrier', m => m.freq ? m.planning.barrierText : 'Not found')
-  addRow('Path and outcome', m => {
-    if (isPassed(m)) return 'Both endpoints · Verified'
-    const conclusion = m.outcome === 'inconclusive' ? 'Search failed' : finalStatus(m)
-    return `IRC not attempted · ${conclusion}`
-  })
-
-  table.append(tbody)
-}
-
 function scrubTo(wall) {
   state.wall = clamp(wall, 0, MAX_WALL)
   state.playing = false
@@ -4126,7 +4020,6 @@ loadOutput().catch(() => {
 })
 buildTimelineChart()
 buildInferenceSummary()
-buildSummaryTable()
 wireControls()
 updatePlayIcon()
 requestAnimationFrame(now => {

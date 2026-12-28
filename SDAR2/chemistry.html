@@ -181,8 +181,7 @@ body {
   color: var(--ink);
 }
 
-.num, .clock-now, .clock-max, .col-tps-num, .bond-strip, .chem-barrier,
-.ledger-table td {
+.num, .clock-now, .clock-max, .col-tps-num, .bond-strip, .chem-barrier {
   font-variant-numeric: tabular-nums;
 }
 
@@ -1207,11 +1206,6 @@ select:focus-visible,
   scroll-margin-top: 72px;
 }
 
-.ledger-section {
-  padding-top: 56px;
-  scroll-margin-top: 72px;
-}
-
 .block-head {
   display: flex;
   align-items: flex-end;
@@ -1385,50 +1379,6 @@ select:focus-visible,
   color: var(--model-accent);
 }
 
-/* ─────────────────────────── OPEN EDITORIAL TABLE (NO VERTICAL GRIDLINES) ─────────────────────────── */
-.table-wrap {
-  overflow-x: auto;
-}
-
-.ledger-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-}
-
-.ledger-table th,
-.ledger-table td {
-  padding: 13px 16px;
-  text-align: left;
-  border-bottom: 1px solid var(--hairline);
-  vertical-align: middle;
-}
-
-.ledger-table thead th {
-  border-bottom: 1px solid var(--hairline-strong);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.ledger-table thead th.col-hero {
-  color: var(--accent);
-}
-
-.ledger-table tbody th {
-  width: 240px;
-  font-weight: 500;
-  color: var(--ink-2);
-}
-
-.ledger-table tbody td {
-  color: var(--ink);
-}
-
-.ledger-table tbody td.col-hero {
-  background: var(--accent-soft);
-}
-
 /* ─────────────────────────── FOOTER ─────────────────────────── */
 .sheet-footer {
   display: flex;
@@ -1473,7 +1423,6 @@ select:focus-visible,
   .controls-bar { padding-inline: 0; }
   .speed-group button { padding-inline: 5px; }
   .axis-scrubber-wrap { flex-basis: 100%; }
-  .ledger-table { min-width: 640px; }
   .topbar-inner, .page { padding-left: 16px; padding-right: 16px; }
   .topbar-meta { display: none; }
   .hero { padding: 22px 0 18px; }
@@ -1545,14 +1494,11 @@ select:focus-visible,
       .work-panel { padding-top: 7px; gap: 6px; }
       .work-current { gap: 2px; height: 47px; }
 
-      .timeline-block, .ledger-section { padding-top: 18px; }
+      .timeline-block { padding-top: 18px; }
       .block-head { margin-bottom: 9px; gap: 6px 12px; }
       .block-head p, .budget-note { font-size: 12px; margin: 0; }
       .chart-legend { gap: 5px 10px; }
       .chart-wrap { padding: 8px; }
-      .ledger-table { font-size: 12px; }
-      .ledger-table th, .ledger-table td { padding: 7px 10px; }
-      .ledger-table tbody th { width: 18%; }
       .sheet-footer { margin-top: 16px; padding-top: 10px; }
 
       @media (min-width: 760px) {
@@ -1633,7 +1579,6 @@ select:focus-visible,
         .toggle-btn, .speed-group button, .clock-readout, .clock-max { font-size: 11.5px; }
         .speed-group button { padding-inline: 3px; }
         .axis-scrubber-wrap { height: 30px; padding-top: 5px; }
-        .ledger-table th, .ledger-table td { padding: 6px; }
       }
       @media (max-width: 589px) {
         .input-quote { line-height: 1.45; text-wrap: pretty; }
@@ -1666,7 +1611,6 @@ select:focus-visible,
     .proposal-flow li::before { width: 6px; height: 6px; }
     .decode-head { height: auto; min-height: 20px; flex-wrap: wrap; gap: 1px 4px; }
     .decode-tag { margin-left: auto; }
-    .ledger-table td { overflow-wrap: anywhere; }
     .specimen-col { container-type: inline-size; }
     .view-label { white-space: normal; line-height: 1.2; }
     .work-current { height: auto; min-height: 52px; }
@@ -1819,15 +1763,6 @@ select:focus-visible,
         &lt;div class=&quot;chart-wrap&quot;&gt;
           &lt;svg id=&quot;rt-chart&quot; viewBox=&quot;0 0 1280 356&quot; role=&quot;img&quot; aria-label=&quot;Cumulative output tokens and calculation timelines for four models. Drag to replay.&quot;&gt;&lt;/svg&gt;
         &lt;/div&gt;
-      &lt;/div&gt;
-    &lt;/section&gt;
-
-    &lt;section class=&quot;ledger-section&quot; aria-labelledby=&quot;ledger-title&quot;&gt;
-      &lt;div class=&quot;block-head&quot;&gt;
-        &lt;h2 id=&quot;ledger-title&quot;&gt;Runtime and results&lt;/h2&gt;
-      &lt;/div&gt;
-      &lt;div class=&quot;table-wrap&quot;&gt;
-        &lt;table class=&quot;ledger-table&quot; id=&quot;summary-table&quot;&gt;&lt;/table&gt;
       &lt;/div&gt;
     &lt;/section&gt;
 
@@ -3076,7 +3011,6 @@ const fmtMMSS = sec =&gt; {
 }
 
 const isPassed = m =&gt; m.planning?.taskPassed !== false
-const frequencyText = m =&gt; m.freq ? `${m.freq.value.toFixed(1).replace(&#x27;-&#x27;, &#x27;−&#x27;)} cm⁻¹` : &#x27;Not found&#x27;
 const fmtMin = sec =&gt; `${Math.round(sec / 60)} min`
 
 const fmtTok = n =&gt; {
@@ -3843,42 +3777,6 @@ function buildInferenceSummary() {
   document.getElementById(&#x27;inference-summary&#x27;).replaceChildren(...cards)
 }
 
-function buildSummaryTable() {
-  const table = document.getElementById(&#x27;summary-table&#x27;)
-  table.innerHTML = &#x27;&#x27;
-  const thead = el(&#x27;thead&#x27;)
-  const htr = el(&#x27;tr&#x27;)
-  htr.append(el(&#x27;th&#x27;, &#x27;&#x27;, &#x27;Metric&#x27;))
-  MODELS.forEach(m =&gt; {
-    const th = el(&#x27;th&#x27;, m.key === &#x27;sdar&#x27; ? &#x27;col-hero&#x27; : &#x27;&#x27;, m.name)
-    th.scope = &#x27;col&#x27;
-    htr.append(th)
-  })
-  thead.append(htr)
-  table.append(thead)
-
-  const tbody = el(&#x27;tbody&#x27;)
-  const addRow = (label, value) =&gt; {
-    const tr = el(&#x27;tr&#x27;)
-    const th = el(&#x27;th&#x27;, &#x27;&#x27;, label)
-    th.scope = &#x27;row&#x27;
-    tr.append(th)
-    MODELS.forEach(m =&gt; {
-      tr.append(el(&#x27;td&#x27;, m.key === &#x27;sdar&#x27; ? &#x27;col-hero&#x27; : &#x27;&#x27;, value(m)))
-    })
-    tbody.append(tr)
-  }
-
-  addRow(&#x27;Total runtime&#x27;, m =&gt; fmtMin(m.wall))
-  addRow(&#x27;Jobs (successful / total)&#x27;, m =&gt; `${m.counts.calcOk} / ${m.counts.calcTotal}`)
-  addRow(&#x27;Method&#x27;, m =&gt; m.method)
-  addRow(&#x27;Imaginary frequency νᵢ&#x27;, frequencyText)
-  addRow(&#x27;Activation barrier&#x27;, m =&gt; m.freq ? m.planning.barrierText : &#x27;Not found&#x27;)
-  addRow(&#x27;Path and outcome&#x27;, m =&gt; `Both endpoints · Review passed (R ${m.irc.R?.count ?? 0} / P ${m.irc.P?.count ?? 0})`)
-
-  table.append(tbody)
-}
-
 function scrubTo(wall) {
   state.wall = clamp(wall, 0, MAX_WALL)
   state.playing = false
@@ -4181,7 +4079,6 @@ loadOutput().catch(() =&gt; {
 })
 buildTimelineChart()
 buildInferenceSummary()
-buildSummaryTable()
 wireControls()
 updatePlayIcon()
 requestAnimationFrame(now =&gt; {
