@@ -237,8 +237,11 @@ h1 {
 }
 .sampler .bench-caption { border-top: 1px solid var(--rule); background: var(--paper); padding-inline: 2% }
 /* Reserve the playback bar and the SVG's viewBox, even before the frame loads. */
-#sampler { display:block; border:0; width:100%; height:calc(57px + 100cqw * 680 / 1280) }
+#attention, #sampler { display:block; border:0; width:100% }
+#attention { height:calc(57px + 100cqw * 714 / 1280) }
+#sampler { height:calc(57px + 100cqw * 680 / 1280) }
 @container (max-width:780px) {
+  #attention { height:calc(57px + 100cqw * 1486 / 632) }
   #sampler { height:calc(57px + 100cqw * 1360 / 630) }
 }
 @media(max-width:600px) {
@@ -516,7 +519,7 @@ h4 { margin:0; font-size:17px; line-height:1.3 }
 #cases .category h3 span { color: #2563eb; font: 650 13px/1.5 var(--sans); border-top: 2px solid; padding-top: 5px }
 .case-note { font-size: 15px; max-width: 940px; margin-bottom: 16px; text-wrap: pretty }
 /* Keep the demo's level tabs and sticky playback controls inside the visible area. */
-#demo:not([src]), #sampler:not([src]) { background: var(--paper) }
+#demo:not([src]), #attention:not([src]), #sampler:not([src]) { background: var(--paper) }
 #demo {
   display: block;
   width: 100%;
@@ -793,6 +796,11 @@ footer .logo { margin-right: auto }
         <h3>Trajectory Repair Fine-Tuning</h3>
         <p>TRFT revisits tool-use mistakes in successful and failed runs. Verified teacher actions show how to prevent or recover from each error.</p>
       </article>
+    </div>
+    <div class="sampler">
+      <h3 class="sampler-heading">SDAR2 · Attention</h3>
+      <iframe title="SDAR2 Attention from Gated DeltaNet to sliding-window attention"
+              data-src="attention.html?embed=1" id="attention"></iframe>
     </div>
     <div class="sampler">
       <h3 class="sampler-heading">SDAR2 · Causal Sampler Head · Four-token example</h3>

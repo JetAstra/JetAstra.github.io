@@ -1,0 +1,1269 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SDAR2 · From Gated DeltaNet to Sliding-Window Attention (60fps Vector Animation)</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2326539C' stroke-width='1.8'%3E%3Cpolygon points='12 3 20 8.5 17 18.5 7 18.5 4 8.5'/%3E%3Ccircle cx='12' cy='12' r='2.3' fill='%2326539C'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #FAF9F7;
+      --surface: #FFFFFF;
+      --surface-tint: #F3F2EE;
+      --ink: #1D1F23;
+      --ink-2: #4D535D;
+      --ink-3: #636973;
+      --hairline: rgba(29, 31, 35, 0.085);
+      --hairline-strong: rgba(29, 31, 35, 0.15);
+      --accent: #26539C;
+      --accent-soft: rgba(38, 83, 156, 0.08);
+      --pine: #3B6E57;
+      --pine-soft: rgba(59, 110, 87, 0.12);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, "PingFang SC", sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .topbar {
+      border-bottom: 1px solid var(--hairline);
+      background: rgba(250, 249, 247, 0.94);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 11px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--ink-3);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-mark {
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      color: var(--ink);
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sep {
+      opacity: 0.4;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 5px 11px;
+      border-radius: 5px;
+      border: 1px solid var(--hairline-strong);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+    }
+
+    .btn:hover {
+      background: var(--surface-tint);
+      color: var(--ink);
+    }
+
+    .btn[aria-pressed="true"] {
+      background: var(--accent-soft);
+      border-color: rgba(38, 83, 156, 0.35);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .btn-pine {
+      background: var(--pine-soft);
+      border-color: rgba(59, 110, 87, 0.35);
+      color: #1F4736;
+      font-weight: 600;
+    }
+
+    .btn-pine:hover {
+      background: rgba(59, 110, 87, 0.18);
+      color: #163628;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background: #1D4382;
+      border-color: #1D4382;
+      color: #FFFFFF;
+    }
+
+    .page {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 18px 28px 44px;
+    }
+
+    .controls-card {
+      background: var(--surface);
+      border: 1px solid rgba(29, 31, 35, 0.08);
+      border-radius: 9px;
+      padding: 10px 16px;
+      margin: 0 auto 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-left, .ctrl-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-play {
+      width: 34px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid rgba(38, 83, 156, 0.3);
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .btn-play:hover {
+      background: rgba(38, 83, 156, 0.15);
+    }
+
+    .phase-chip {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 5px;
+      background: var(--surface-tint);
+      color: var(--ink-2);
+      min-width: 270px;
+    }
+
+    .scrubber-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 220px;
+      flex: 1;
+      max-width: 420px;
+    }
+
+    .scrubber {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .time-readout {
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-3);
+      min-width: 84px;
+      text-align: right;
+    }
+
+    .figure-frame {
+      background: var(--surface);
+      border: 1px solid rgba(29, 31, 35, 0.08);
+      border-radius: 10px;
+      padding: 12px;
+      margin: 0 auto;
+      transition: max-width 200ms ease;
+      overflow-x: auto;
+    }
+
+    .figure-frame.paper-width {
+      max-width: 800px;
+    }
+
+    #sdar2-lin-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin: 0 auto;
+    }
+
+    .caption-card {
+      margin: 14px auto 0;
+      padding: 14px 22px;
+      background: var(--surface);
+      border: 1px solid rgba(29, 31, 35, 0.07);
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--ink-2);
+    }
+
+    .caption-card strong {
+      color: var(--ink);
+      font-weight: 650;
+    }
+
+    @page {
+      size: 1280px 714px;
+      margin: 0;
+    }
+
+    @media print {
+      html, body {
+        background: #FFFFFF !important;
+      }
+      .topbar, .controls-card, .caption-card {
+        display: none !important;
+      }
+      .page {
+        max-width: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .figure-frame {
+        max-width: none !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+      }
+      #sdar2-lin-svg {
+        width: 1280px !important;
+        height: 714px !important;
+      }
+    }
+    /* The homepage embeds the animated comparison and its playback controls. */
+    .embedded {
+      --accent:#164be7;
+      --accent-soft:#e1edff;
+      --surface-tint:#ebf3ff;
+      --bg:white;
+      --font-sans:-apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    }
+    .embedded .topbar, .embedded .caption-card { display:none }
+    .embedded .page, .embedded .figure-frame {
+      margin:0;
+      padding:0;
+      border:0;
+      border-radius:0;
+      overflow:visible;
+    }
+    .embedded .controls-card {
+      margin:0;
+      height:56px;
+      padding:0 2%;
+      border:0;
+      border-radius:0;
+      background:#f1f6ff;
+      border-bottom:1px solid #d5e1f3;
+      flex-wrap:nowrap;
+    }
+    .embedded .scrubber-wrap { min-width:0; max-width:none }
+    .embedded .scrubber { min-width:0 }
+    .embedded .ctrl-left, .embedded .ctrl-right { flex-wrap:nowrap }
+    .embedded .phase-chip {
+      font-size:12px;
+      width:320px;
+      color:#37415b;
+      background:transparent;
+      padding:0;
+    }
+    .embedded .btn, .embedded .btn-play { height:32px; font-weight:600 }
+    .embedded .time-readout { font-size:12px; min-width:90px }
+    @media (max-width:780px) {
+      .embedded .phase-chip { display:none }
+      /* Stack the three equations, then the two diagrams and their captions. */
+      .embedded #top-bridge > rect, .embedded #top-bridge > line { display:none }
+      .embedded #bridge-gdn { transform:translate(53px, 0) }
+      .embedded #bridge-approx { transform:translate(-316px, 62px) }
+      .embedded #bridge-swa { transform:translate(-685px, 124px) }
+      .embedded #panel-a { transform:translate(0, 140px) }
+      .embedded #panel-b { transform:translate(-632px, 772px) }
+      .embedded #subcaptions text:first-child { transform:translate(0, 124px) }
+      .embedded #subcaptions text:last-child { transform:translate(-632px, 756px) }
+      .embedded .controls-card { padding-inline:10px; gap:8px }
+      .embedded .ctrl-right { gap:4px }
+      .embedded .btn { padding:3px 7px }
+    }
+    @media (max-width:440px) {
+      .embedded .time-readout { display:none }
+    }
+  </style>
+  <script>
+    if (new URLSearchParams(location.search).has('embed')) {
+      document.documentElement.classList.add('embedded')
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <svg class="brand-mark" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <polygon points="12 3 20 8.5 17 18.5 7 18.5 4 8.5"></polygon>
+          <circle cx="12" cy="12" r="2.3" fill="currentColor"></circle>
+        </svg>
+        <span class="brand-name">SDAR2 Figures</span>
+        <span class="brand-sep">/</span>
+        <span>From Gated DeltaNet (GDN) to Sliding-Window Attention (60fps Continuous SVG)</span>
+      </div>
+
+      <div class="toolbar" role="toolbar" aria-label="Figure preview &amp; export controls">
+        <button class="btn" id="btn-full" type="button" aria-pressed="true">Full Width (1280 px)</button>
+        <button class="btn" id="btn-paper" type="button" aria-pressed="false">Paper Scale (2-Col)</button>
+        <button class="btn btn-pine" id="btn-lock-final" type="button" title="Pause on final static paper frame">Lock Final Frame</button>
+        <button class="btn" id="btn-svg-cur" type="button" title="Export whichever frame is currently shown">Export Current .SVG</button>
+        <button class="btn" id="btn-svg-final" type="button">Export Final .SVG</button>
+        <button class="btn btn-primary" id="btn-pdf" type="button">Print / Vector PDF (Final Frame)</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="controls-card" aria-label="60fps continuous animation controls">
+      <div class="ctrl-left">
+        <button class="btn-play" id="btn-play" type="button" aria-label="Play or pause animation" title="Play / Pause">
+          <svg id="icon-pause" width="12" height="12" viewBox="0 0 16 16" fill="currentColor">
+            <rect x="3.2" y="2.5" width="3.2" height="11" rx="0.8"></rect>
+            <rect x="9.6" y="2.5" width="3.2" height="11" rx="0.8"></rect>
+          </svg>
+          <svg id="icon-play" width="12" height="12" viewBox="0 0 16 16" fill="currentColor" style="display:none">
+            <polygon points="4,2.4 13.4,8 4,13.6"></polygon>
+          </svg>
+        </button>
+        <span class="phase-chip" id="phase-chip">Right SWA glides Window <em>W</em>=4 (6.2s) · Left GDN steps <strong>S</strong><sub>1</sub> → <strong>S</strong><sub>6</sub></span>
+      </div>
+
+      <div class="scrubber-wrap">
+        <input class="scrubber" id="scrubber" type="range" min="0" max="11000" step="10" value="0" aria-label="Continuous 60fps timeline">
+        <span class="time-readout" id="time-readout">0.00s / 11.0s</span>
+      </div>
+
+      <div class="ctrl-right" role="group" aria-label="Playback speed">
+        <button class="btn speed-btn" data-speed="0.6" type="button" aria-pressed="false">0.6×</button>
+        <button class="btn speed-btn" data-speed="1" type="button" aria-pressed="true">1.0×</button>
+        <button class="btn speed-btn" data-speed="1.5" type="button" aria-pressed="false">1.5×</button>
+      </div>
+    </section>
+
+    <div class="figure-frame" id="figure-frame">
+      <svg id="sdar2-lin-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 714" width="1280" height="714" role="img" aria-label="Mathematical Approximation from Gated DeltaNet to SDAR2 Sliding-Window Attention">
+  <defs>
+    <style>
+      .fig-bg { fill: #FFFFFF; }
+      .panel-card { fill: #FFFFFF; stroke: #D6D8DC; stroke-width: 1.2; }
+      .bridge-card { fill: #FAF9F7; stroke: #D6D8DC; stroke-width: 1.15; }
+      .subfig-cap { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 13.5px; font-weight: 500; fill: #1D1F23; letter-spacing: -0.005em; }
+      .sec-kicker { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10.4px; font-weight: 700; letter-spacing: 0.01em; }
+      .band-hdr { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 11.2px; font-weight: 650; fill: #373C44; }
+
+      .math-it { font-family: "Times New Roman", Times, Georgia, serif; font-style: italic; font-weight: 400; }
+      .math-rm { font-family: "Times New Roman", Times, Georgia, serif; font-style: normal; font-weight: 400; }
+      .math-bf { font-family: "Times New Roman", Times, Georgia, serif; font-style: normal; font-weight: 700; }
+      .sub-it { font-family: "Times New Roman", Times, Georgia, serif; font-style: italic; font-size: 10.6px; font-weight: 400; }
+      .sub-rm { font-family: "Times New Roman", Times, Georgia, serif; font-style: normal; font-size: 10.3px; font-weight: 400; }
+
+      .bridge-eq { font-family: "Times New Roman", Times, Georgia, serif; font-size: 14.8px; }
+      .tok-math { font-family: "Times New Roman", Times, Georgia, serif; font-size: 15.8px; }
+      .st-pill-lbl { font-family: "Times New Roman", Times, Georgia, serif; font-size: 13.6px; }
+
+      .box-title { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 11.5px; font-weight: 650; }
+      .box-eq { font-family: "Times New Roman", Times, Georgia, serif; font-size: 14.6px; }
+      .box-note { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 9.8px; font-weight: 500; }
+      .feat-chip { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 11.2px; font-weight: 650; }
+
+      .axis-lbl { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 9.8px; font-weight: 600; }
+      .mat-in-lbl { font-family: "Times New Roman", Times, Georgia, serif; font-size: 10.2px; }
+      .sum-title { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 11.4px; font-weight: 650; }
+      .sum-body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10.8px; font-weight: 450; fill: #555B65; }
+      .pkt-lbl { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 8.4px; font-weight: 700; fill: #FFFFFF; }
+
+      .wire-ink { fill: none; stroke: #3A3F47; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+      .wire-softblue { fill: none; stroke: #6E89B4; stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; }
+      .wire-softochre { fill: none; stroke: #B9976B; stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; }
+      .wire-softsage { fill: none; stroke: #7BB096; stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; }
+      .wire-blue { fill: none; stroke: #26539C; stroke-width: 1.45; stroke-linecap: round; stroke-linejoin: round; }
+      .wire-ochre { fill: none; stroke: #9A7344; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+      .wire-pine { fill: none; stroke: #3B6E57; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+
+    <marker id="arr-ink" viewBox="0 0 8 8" refX="7.0" refY="4" markerWidth="6.4" markerHeight="6.4" orient="auto-start-reverse">
+      <path d="M 0.6 1.0 L 7.4 4 L 0.6 7.0 L 2.1 4 Z" fill="#3A3F47"/>
+    </marker>
+    <marker id="arr-softblue" viewBox="0 0 8 8" refX="7.0" refY="4" markerWidth="6.4" markerHeight="6.4" orient="auto-start-reverse">
+      <path d="M 0.6 1.0 L 7.4 4 L 0.6 7.0 L 2.1 4 Z" fill="#6E89B4"/>
+    </marker>
+    <marker id="arr-softochre" viewBox="0 0 8 8" refX="7.0" refY="4" markerWidth="6.4" markerHeight="6.4" orient="auto-start-reverse">
+      <path d="M 0.6 1.0 L 7.4 4 L 0.6 7.0 L 2.1 4 Z" fill="#B9976B"/>
+    </marker>
+    <marker id="arr-softsage" viewBox="0 0 8 8" refX="7.0" refY="4" markerWidth="6.4" markerHeight="6.4" orient="auto-start-reverse">
+      <path d="M 0.6 1.0 L 7.4 4 L 0.6 7.0 L 2.1 4 Z" fill="#7BB096"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 8 8" refX="7.0" refY="4" markerWidth="6.8" markerHeight="6.8" orient="auto-start-reverse">
+      <path d="M 0.6 1.0 L 7.4 4 L 0.6 7.0 L 2.1 4 Z" fill="#26539C"/>
+    </marker>
+    <marker id="arr-ochre" viewBox="0 0 8 8" refX="7.0" refY="4" markerWidth="6.8" markerHeight="6.8" orient="auto-start-reverse">
+      <path d="M 0.6 1.0 L 7.4 4 L 0.6 7.0 L 2.1 4 Z" fill="#9A7344"/>
+    </marker>
+    <marker id="arr-pine" viewBox="0 0 8 8" refX="7.0" refY="4" markerWidth="6.8" markerHeight="6.8" orient="auto-start-reverse">
+      <path d="M 0.6 1.0 L 7.4 4 L 0.6 7.0 L 2.1 4 Z" fill="#3B6E57"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1280" height="714" class="fig-bg"/>
+
+  <!-- ======================================================================= -->
+  <!-- TOP MATHEMATICAL APPROXIMATION BRIDGE (AIRY SDAR2-SAMPLER PALETTE)      -->
+  <!-- ======================================================================= -->
+  <g id="top-bridge">
+    <rect x="24" y="12" width="1232" height="64" rx="7" class="bridge-card"/>
+
+    <g id="bridge-gdn">
+      <!-- ① Left Card: Unrolled Standard GDN (Clean White / Stone Border) -->
+      <rect x="34" y="18" width="474" height="52" rx="5.5" fill="#FFFFFF" stroke="#C5C9D1" stroke-width="1.15"/>
+      <text x="48" y="33" class="sec-kicker" fill="#4D535D">① Unrolled GDN: Recursive Matrix Propagation</text>
+      <text x="271" y="57" text-anchor="middle" class="bridge-eq" fill="#1D1F23">
+        <tspan class="math-it" style="font-size:15.4px;">o</tspan><tspan class="sub-it" dy="2.6">t</tspan><tspan class="math-rm" dy="-2.6"> = </tspan><tspan class="math-bf" style="font-size:14.6px;">S</tspan><tspan class="sub-it" dy="2.6">t</tspan><tspan class="math-it" style="font-size:15.4px;" dy="-2.6" dx="0.8">q</tspan><tspan class="sub-it" dy="2.6">t</tspan><tspan class="math-rm" dy="-2.6"> = ∑</tspan><tspan class="sub-it" fill="#26539C" font-weight="700" dy="3.2">i</tspan><tspan class="sub-rm" fill="#26539C" font-weight="700">≤</tspan><tspan class="sub-it" fill="#26539C" font-weight="700">t</tspan><tspan class="math-it" style="font-size:15.4px;" dy="-3.2" dx="2.5">β</tspan><tspan class="sub-it" dy="2.6">i</tspan><tspan class="math-it" style="font-size:15.4px;" dy="-2.6" dx="2">q</tspan><tspan class="sub-it" dy="2.6">t</tspan><tspan class="math-rm" dy="-6.6" style="font-size:9.5px;">⊤</tspan><tspan class="math-rm" fill="#7C582B" font-weight="700" dy="4.0" dx="1.5">[ </tspan><tspan class="math-bf" fill="#7C582B" style="font-size:14.6px;">A</tspan><tspan class="sub-it" fill="#7C582B" dy="2.6">t</tspan><tspan class="math-rm" fill="#7C582B" dy="-2.6"> ⋯ </tspan><tspan class="math-bf" fill="#7C582B" style="font-size:14.6px;">A</tspan><tspan class="sub-it" fill="#7C582B" dy="2.6">i</tspan><tspan class="sub-rm" fill="#7C582B">+1</tspan><tspan class="math-rm" fill="#7C582B" font-weight="700" dy="-2.6"> ]</tspan><tspan class="math-it" style="font-size:15.4px;" dx="2">k</tspan><tspan class="sub-it" dy="2.6">i</tspan><tspan class="math-it" style="font-size:15.4px;" dy="-2.6" dx="2">v</tspan><tspan class="sub-it" dy="2.6">i</tspan>
+      </text>
+    </g>
+
+    <line x1="510" y1="44" x2="528" y2="44" class="wire-blue" marker-end="url(#arr-blue)"/>
+    <g id="bridge-approx">
+      <!-- Center Approximation Card (Airy Cobalt #EBF1FA / #26539C like Frozen SDAR2 Backbone!) -->
+      <rect x="530" y="18" width="220" height="52" rx="6" fill="#EBF1FA" stroke="#26539C" stroke-width="1.3"/>
+      <text x="640" y="38" text-anchor="middle" class="box-note" fill="#5C4020" style="font-size:10.3px;font-weight:700;">
+        [<tspan class="math-bf" fill="#5C4020">A</tspan><tspan dy="1.8" style="font-size:8px;">t</tspan><tspan dy="-1.8">⋯</tspan><tspan class="math-bf" fill="#5C4020">A</tspan><tspan dy="1.8" style="font-size:8px;">i+1</tspan><tspan dy="-1.8">] ≈ exp(</tspan><tspan class="math-it" fill="#5C4020">G</tspan><tspan dy="1.8" dx="0.4" style="font-size:8px;">t</tspan><tspan dy="-1.8">−</tspan><tspan class="math-it" fill="#5C4020">G</tspan><tspan dy="1.8" dx="0.5" style="font-size:8px;">i</tspan><tspan dy="-1.8" dx="0.6">)</tspan><tspan class="math-bf" fill="#5C4020" dx="0.9">I</tspan>
+      </text>
+      <text x="640" y="57" text-anchor="middle" class="box-note" fill="#1B3D75" style="font-size:9.8px;font-weight:700;">
+        Truncate Window <tspan class="math-it" fill="#1B3D75" style="font-size:10.8px;">W</tspan><tspan dx="1.2">  (</tspan><tspan class="math-it" fill="#1B3D75">t</tspan>−<tspan class="math-it" fill="#1B3D75">W</tspan> &lt; <tspan class="math-it" fill="#1B3D75">i</tspan> ≤ <tspan class="math-it" fill="#1B3D75">t</tspan>)
+      </text>
+    </g>
+    <line x1="752" y1="44" x2="770" y2="44" class="wire-blue" marker-end="url(#arr-blue)"/>
+
+    <g id="bridge-swa">
+      <!-- ② Right Card: SDAR2 Explicit Sliding-Window Linear Approximation -->
+      <rect x="772" y="18" width="474" height="52" rx="5.5" fill="#F4F7FC" stroke="#26539C" stroke-width="1.35"/>
+      <text x="786" y="33" class="sec-kicker" fill="#1B3D75">② SDAR2 Attention: Sliding-Window Approx.</text>
+      <text x="1009" y="57" text-anchor="middle" class="bridge-eq" fill="#1D1F23">
+        <tspan class="math-it" style="font-size:15.4px;">o</tspan><tspan class="sub-it" dy="2.6">t</tspan><tspan class="math-rm" dy="-2.6"> ≈ ∑</tspan><tspan class="sub-it" fill="#26539C" font-weight="700" dy="3.2">i</tspan><tspan class="sub-rm" fill="#26539C" font-weight="700">=</tspan><tspan class="sub-it" fill="#26539C" font-weight="700">t</tspan><tspan class="sub-rm" fill="#26539C" font-weight="700">−W+1..t</tspan><tspan class="math-it" style="font-size:15.4px;" dy="-3.2" dx="3">β</tspan><tspan class="sub-it" dy="2.6">i</tspan><tspan class="math-rm" fill="#7C582B" font-weight="700" dy="-2.6" dx="2.5">exp(</tspan><tspan class="math-it" fill="#7C582B" font-weight="700" style="font-size:15px;">G</tspan><tspan class="sub-it" fill="#7C582B" dy="2.6">t</tspan><tspan class="math-rm" fill="#7C582B" font-weight="700" dy="-2.6"> − </tspan><tspan class="math-it" fill="#7C582B" font-weight="700" style="font-size:15px;">G</tspan><tspan class="sub-it" fill="#7C582B" dy="2.6">i</tspan><tspan class="math-rm" fill="#7C582B" font-weight="700" dy="-2.6">)</tspan><tspan class="math-rm" dx="2.5">(</tspan><tspan class="math-it" style="font-size:15.4px;">q</tspan><tspan class="sub-it" dy="2.6">t</tspan><tspan class="math-rm" dy="-6.6" style="font-size:9.5px;">⊤</tspan><tspan class="math-it" style="font-size:15.4px;" dy="4.0">k</tspan><tspan class="sub-it" dy="2.6">i</tspan><tspan class="math-rm" dy="-2.6">)</tspan><tspan class="math-it" style="font-size:15.4px;" dx="2.2">v</tspan><tspan class="sub-it" dy="2.6">i</tspan>
+      </text>
+    </g>
+  </g>
+
+  <!-- ======================================================================= -->
+  <!-- PANEL (a): STANDARD GATED DELTANET (GDN) — STATE-SPACE RECURRENCE       -->
+  <!-- ======================================================================= -->
+  <g id="panel-a" transform="translate(0, 16)">
+    <rect x="24" y="72" width="600" height="584" rx="8" class="panel-card"/>
+
+    <!-- BAND 1: Sequence Evolution via Rolling State S_1 -> S_6 -->
+    <text x="44" y="99" class="band-hdr">1 · Recursive State Propagation</text>
+    <rect x="418" y="83" width="188" height="22" rx="4.5" fill="#F3F2EE" stroke="#C5C9D1" stroke-width="1"/>
+    <text x="512" y="97.8" text-anchor="middle" class="sec-kicker" fill="#4D535D">Serial State Chain</text>
+
+    <g id="a-seq-col-0"><rect id="a-seq-tok-0" x="55.0" y="122" width="62" height="26" rx="4" fill="#F3F2EE" stroke="#C5C9D1" stroke-width="1.05"/><text x="86.0" y="139.5" text-anchor="middle" class="tok-math" fill="#373C44"><tspan class="math-it">x</tspan><tspan class="sub-rm" dy="2.4">1</tspan></text><line id="a-seq-drop-0" x1="86.0" y1="148" x2="86.0" y2="170" class="wire-ink" marker-end="url(#arr-ink)"/><rect id="a-seq-st-0" x="60.0" y="171" width="52" height="25" rx="4" fill="#F4F7FC" stroke="#9FB2CE" stroke-width="1.05"/><text x="86.0" y="188" text-anchor="middle" class="st-pill-lbl" fill="#1B3D75"><tspan class="math-it">S</tspan><tspan class="sub-rm" dy="2.2">1</tspan></text></g>
+    <line id="a-seq-link-0" x1="112.0" y1="183.5" x2="154.0" y2="183.5" class="wire-softblue" marker-end="url(#arr-softblue)"/>
+    <g id="a-seq-col-1"><rect id="a-seq-tok-1" x="150.0" y="122" width="62" height="26" rx="4" fill="#F3F2EE" stroke="#C5C9D1" stroke-width="1.05"/><text x="181.0" y="139.5" text-anchor="middle" class="tok-math" fill="#373C44"><tspan class="math-it">x</tspan><tspan class="sub-rm" dy="2.4">2</tspan></text><line id="a-seq-drop-1" x1="181.0" y1="148" x2="181.0" y2="170" class="wire-ink" marker-end="url(#arr-ink)"/><rect id="a-seq-st-1" x="155.0" y="171" width="52" height="25" rx="4" fill="#F4F7FC" stroke="#9FB2CE" stroke-width="1.05"/><text x="181.0" y="188" text-anchor="middle" class="st-pill-lbl" fill="#1B3D75"><tspan class="math-it">S</tspan><tspan class="sub-rm" dy="2.2">2</tspan></text></g>
+    <line id="a-seq-link-1" x1="207.0" y1="183.5" x2="249.0" y2="183.5" class="wire-softblue" marker-end="url(#arr-softblue)"/>
+    <g id="a-seq-col-2"><rect id="a-seq-tok-2" x="245.0" y="122" width="62" height="26" rx="4" fill="#F3F2EE" stroke="#C5C9D1" stroke-width="1.05"/><text x="276.0" y="139.5" text-anchor="middle" class="tok-math" fill="#373C44"><tspan class="math-it">x</tspan><tspan class="sub-rm" dy="2.4">3</tspan></text><line id="a-seq-drop-2" x1="276.0" y1="148" x2="276.0" y2="170" class="wire-ink" marker-end="url(#arr-ink)"/><rect id="a-seq-st-2" x="250.0" y="171" width="52" height="25" rx="4" fill="#F4F7FC" stroke="#9FB2CE" stroke-width="1.05"/><text x="276.0" y="188" text-anchor="middle" class="st-pill-lbl" fill="#1B3D75"><tspan class="math-it">S</tspan><tspan class="sub-rm" dy="2.2">3</tspan></text></g>
+    <line id="a-seq-link-2" x1="302.0" y1="183.5" x2="344.0" y2="183.5" class="wire-softblue" marker-end="url(#arr-softblue)"/>
+    <g id="a-seq-col-3"><rect id="a-seq-tok-3" x="340.0" y="122" width="62" height="26" rx="4" fill="#F3F2EE" stroke="#C5C9D1" stroke-width="1.05"/><text x="371.0" y="139.5" text-anchor="middle" class="tok-math" fill="#373C44"><tspan class="math-it">x</tspan><tspan class="sub-rm" dy="2.4">4</tspan></text><line id="a-seq-drop-3" x1="371.0" y1="148" x2="371.0" y2="170" class="wire-ink" marker-end="url(#arr-ink)"/><rect id="a-seq-st-3" x="345.0" y="171" width="52" height="25" rx="4" fill="#F4F7FC" stroke="#9FB2CE" stroke-width="1.05"/><text x="371.0" y="188" text-anchor="middle" class="st-pill-lbl" fill="#1B3D75"><tspan class="math-it">S</tspan><tspan class="sub-rm" dy="2.2">4</tspan></text></g>
+    <line id="a-seq-link-3" x1="397.0" y1="183.5" x2="439.0" y2="183.5" class="wire-softblue" marker-end="url(#arr-softblue)"/>
+    <g id="a-seq-col-4"><rect id="a-seq-tok-4" x="435.0" y="122" width="62" height="26" rx="4" fill="#F3F2EE" stroke="#C5C9D1" stroke-width="1.05"/><text x="466.0" y="139.5" text-anchor="middle" class="tok-math" fill="#373C44"><tspan class="math-it">x</tspan><tspan class="sub-rm" dy="2.4">5</tspan></text><line id="a-seq-drop-4" x1="466.0" y1="148" x2="466.0" y2="170" class="wire-ink" marker-end="url(#arr-ink)"/><rect id="a-seq-st-4" x="440.0" y="171" width="52" height="25" rx="4" fill="#F4F7FC" stroke="#9FB2CE" stroke-width="1.05"/><text x="466.0" y="188" text-anchor="middle" class="st-pill-lbl" fill="#1B3D75"><tspan class="math-it">S</tspan><tspan class="sub-rm" dy="2.2">5</tspan></text></g>
+    <line id="a-seq-link-4" x1="492.0" y1="183.5" x2="534.0" y2="183.5" class="wire-softblue" marker-end="url(#arr-softblue)"/>
+    <g id="a-seq-col-5"><rect id="a-seq-tok-5" x="530.0" y="122" width="62" height="26" rx="4" fill="#EBF1FA" stroke="#26539C" stroke-width="1.35"/><text x="561.0" y="139.5" text-anchor="middle" class="tok-math" fill="#373C44"><tspan class="math-it">x</tspan><tspan class="sub-rm" dy="2.4">6</tspan></text><line id="a-seq-drop-5" x1="561.0" y1="148" x2="561.0" y2="170" class="wire-ink" marker-end="url(#arr-ink)"/><rect id="a-seq-st-5" x="535.0" y="171" width="52" height="25" rx="4" fill="#DCE6F7" stroke="#26539C" stroke-width="1.35"/><text x="561.0" y="188" text-anchor="middle" class="st-pill-lbl" fill="#1B3D75"><tspan class="math-it">S</tspan><tspan class="sub-rm" dy="2.2">6</tspan></text></g>
+
+    <!-- Step Spotlight Ring -->
+    <rect id="a-step-ring" x="524" y="116" width="74" height="86" rx="6" fill="none" stroke="#6E89B4" stroke-width="1.4" stroke-dasharray="3.5,2.5"/>
+
+    <!-- BAND 2: Zoom-In on One GDN Step (Matches sdar2-sampler Left Marginal Readout Container!) -->
+    <rect x="40" y="232" width="568" height="232" rx="6" fill="#FAF9F7" stroke="#AEB5C0" stroke-width="1.15" stroke-dasharray="4.5,3"/>
+    <rect x="52" y="222" width="258" height="20" rx="4" fill="#EAECEF" stroke="#AEB5C0" stroke-width="0.95"/>
+    <text x="181" y="236" text-anchor="middle" class="sec-kicker" fill="#373C44">2 · Inside Step <tspan class="math-it" fill="#373C44" style="font-size:12px;">t</tspan>: How State <tspan class="math-bf" fill="#373C44">S</tspan><tspan class="sub-it" fill="#373C44" dy="2">t</tspan><tspan dy="-2"> Is Formed</tspan></text>
+
+    <!-- Previous 4x4 State Matrix S_(t-1) -->
+    <text x="80" y="281" text-anchor="middle" class="box-note" fill="#555B65" font-weight="700">Prev <tspan class="math-bf" style="font-size:11.5px;">S</tspan><tspan class="sub-it" dy="2">t</tspan><tspan class="sub-rm">−1</tspan></text>
+    <g id="a-grid-prev">
+      <rect class="st-cell" data-r="0" data-c="0" x="56.0" y="290.0" width="12.0" height="12.0" fill="#EBF1FA" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect class="st-cell" data-r="0" data-c="1" x="68.0" y="290.0" width="12.0" height="12.0" fill="#D5E1F3" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect class="st-cell" data-r="0" data-c="2" x="80.0" y="290.0" width="12.0" height="12.0" fill="#F2F6FC" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect class="st-cell" data-r="0" data-c="3" x="92.0" y="290.0" width="12.0" height="12.0" fill="#DFE9F7" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect class="st-cell" data-r="1" data-c="0" x="56.0" y="302.0" width="12.0" height="12.0" fill="#DAE5F5" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect class="st-cell" data-r="1" data-c="1" x="68.0" y="302.0" width="12.0" height="12.0" fill="#C3D4EE" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect class="st-cell" data-r="1" data-c="2" x="80.0" y="302.0" width="12.0" height="12.0" fill="#E6EEF9" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect class="st-cell" data-r="1" data-c="3" x="92.0" y="302.0" width="12.0" height="12.0" fill="#D2E0F3" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect class="st-cell" data-r="2" data-c="0" x="56.0" y="314.0" width="12.0" height="12.0" fill="#EEF3FB" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect class="st-cell" data-r="2" data-c="1" x="68.0" y="314.0" width="12.0" height="12.0" fill="#DCE6F6" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect class="st-cell" data-r="2" data-c="2" x="80.0" y="314.0" width="12.0" height="12.0" fill="#C8D8F0" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect class="st-cell" data-r="2" data-c="3" x="92.0" y="314.0" width="12.0" height="12.0" fill="#E8EFFA" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect class="st-cell" data-r="3" data-c="0" x="56.0" y="326.0" width="12.0" height="12.0" fill="#DFE9F7" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect class="st-cell" data-r="3" data-c="1" x="68.0" y="326.0" width="12.0" height="12.0" fill="#ECF2FA" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect class="st-cell" data-r="3" data-c="2" x="80.0" y="326.0" width="12.0" height="12.0" fill="#D6E2F4" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect class="st-cell" data-r="3" data-c="3" x="92.0" y="326.0" width="12.0" height="12.0" fill="#C6D7EF" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect x="56.0" y="290.0" width="48.0" height="48.0" rx="3" fill="none" stroke="#9FB2CE" stroke-width="1.25"/>
+      </g>
+    <line x1="104" y1="314" x2="123" y2="314" class="wire-softblue" marker-end="url(#arr-softblue)"/>
+
+    <!-- Matrix Transition A_t (Soft sdar2-sampler Ochre #FAF5EE / #B9976B) -->
+    <rect id="a-erase-box" x="124" y="288" width="132" height="52" rx="5" fill="#FAF5EE" stroke="#CBB18B" stroke-width="1.2"/>
+    <text x="190" y="308" text-anchor="middle" class="box-title" fill="#5C4020">Transition <tspan class="math-bf">A</tspan><tspan class="sub-it" dy="2">t</tspan></text>
+    <text x="190" y="328" text-anchor="middle" class="box-eq" fill="#5C4020">
+      <tspan class="math-it">α</tspan><tspan class="sub-it" dy="2.2">t</tspan><tspan class="math-rm" dy="-2.2">(</tspan><tspan class="math-bf">I</tspan><tspan class="math-rm"> − </tspan><tspan class="math-it">β</tspan><tspan class="sub-it" dy="2.2">t</tspan><tspan class="math-it" dy="-2.2" dx="0.6">k</tspan><tspan class="sub-it" dy="2.2">t</tspan><tspan class="math-it" dy="-2.2" dx="0.6">k</tspan><tspan class="sub-it" dy="2.2">t</tspan><tspan class="math-rm" dy="-5.8" style="font-size:9.2px;">⊤</tspan><tspan class="math-rm" dy="3.6">)</tspan>
+    </text>
+    <line x1="256" y1="314" x2="281" y2="314" class="wire-softochre" marker-end="url(#arr-softochre)"/>
+
+    <!-- State Addition (+) -->
+    <g id="a-state-plus"><circle cx="292.0" cy="314.0" r="9.5" fill="#FFFFFF" stroke="#5D78A3" stroke-width="1.3"/><line x1="287.2" y1="314.0" x2="296.8" y2="314.0" stroke="#5D78A3" stroke-width="1.3"/><line x1="292.0" y1="309.2" x2="292.0" y2="318.8" stroke="#5D78A3" stroke-width="1.3"/></g>
+
+    <!-- Outer-Product Write Box (Soft sdar2-sampler Sage #F6FBF8 / #7BB096) -->
+    <rect id="a-write-box" x="216" y="362" width="172" height="44" rx="5" fill="#F6FBF8" stroke="#8ABCA3" stroke-width="1.2"/>
+    <text x="302" y="379.5" text-anchor="middle" class="box-title" fill="#234B3A">Outer-Product Write</text>
+    <text x="302" y="397.5" text-anchor="middle" class="box-eq" fill="#1F4736">
+      <tspan class="math-rm">Δ</tspan><tspan class="math-bf">S</tspan><tspan class="sub-it" dy="2.2">t</tspan><tspan class="math-rm" dy="-2.2"> = </tspan><tspan class="math-it">β</tspan><tspan class="sub-it" dy="2.2">t</tspan><tspan class="math-it" dy="-2.2" dx="0.8">v</tspan><tspan class="sub-it" dy="2.2">t</tspan><tspan class="math-it" dy="-2.2" dx="0.8">k</tspan><tspan class="sub-it" dy="2.2">t</tspan><tspan class="math-rm" dy="-5.8" style="font-size:9.2px;">⊤</tspan>
+    </text>
+    <line x1="292" y1="362" x2="292" y2="325" class="wire-softsage" marker-end="url(#arr-softsage)"/>
+
+    <!-- Updated 4x4 State Matrix S_t -->
+    <line x1="302" y1="314" x2="329" y2="314" class="wire-softblue" marker-end="url(#arr-softblue)"/>
+    <text x="356" y="279" text-anchor="middle" class="box-note" fill="#1B3D75" font-weight="700">Updated <tspan class="math-bf" style="font-size:11.5px;">S</tspan><tspan class="sub-it" dy="2">t</tspan></text>
+    <g id="a-grid-curr">
+      <rect class="st-cell" data-r="0" data-c="0" x="330.0" y="288.0" width="13.0" height="13.0" fill="#C8D9F1" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect class="st-cell" data-r="0" data-c="1" x="343.0" y="288.0" width="13.0" height="13.0" fill="#91AFDA" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect class="st-cell" data-r="0" data-c="2" x="356.0" y="288.0" width="13.0" height="13.0" fill="#D5E2F5" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect class="st-cell" data-r="0" data-c="3" x="369.0" y="288.0" width="13.0" height="13.0" fill="#A8C2E5" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect class="st-cell" data-r="1" data-c="0" x="330.0" y="301.0" width="13.0" height="13.0" fill="#9FBBE0" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect class="st-cell" data-r="1" data-c="1" x="343.0" y="301.0" width="13.0" height="13.0" fill="#6289C3" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect class="st-cell" data-r="1" data-c="2" x="356.0" y="301.0" width="13.0" height="13.0" fill="#B4CAE9" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect class="st-cell" data-r="1" data-c="3" x="369.0" y="301.0" width="13.0" height="13.0" fill="#85A7D6" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect class="st-cell" data-r="2" data-c="0" x="330.0" y="314.0" width="13.0" height="13.0" fill="#D2E0F4" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect class="st-cell" data-r="2" data-c="1" x="343.0" y="314.0" width="13.0" height="13.0" fill="#A4BEE3" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect class="st-cell" data-r="2" data-c="2" x="356.0" y="314.0" width="13.0" height="13.0" fill="#7296CB" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect class="st-cell" data-r="2" data-c="3" x="369.0" y="314.0" width="13.0" height="13.0" fill="#C1D4EE" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect class="st-cell" data-r="3" data-c="0" x="330.0" y="327.0" width="13.0" height="13.0" fill="#A9C3E5" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect class="st-cell" data-r="3" data-c="1" x="343.0" y="327.0" width="13.0" height="13.0" fill="#CAE0F4" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect class="st-cell" data-r="3" data-c="2" x="356.0" y="327.0" width="13.0" height="13.0" fill="#92B1DC" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect class="st-cell" data-r="3" data-c="3" x="369.0" y="327.0" width="13.0" height="13.0" fill="#688EC6" stroke="#FFFFFF" stroke-width="0.9"/>
+      <rect x="330.0" y="288.0" width="52.0" height="52.0" rx="3" fill="none" stroke="#5D78A3" stroke-width="1.25"/>
+      </g>
+    <text x="356" y="352" text-anchor="middle" class="box-note" fill="#636973" style="font-size:9.2px;"><tspan class="math-it">d</tspan> × <tspan class="math-it">d</tspan> memory</text>
+
+    <!-- Query Readout Box (Soft sdar2-sampler Cobalt #F2F6FC / #9FB2CE) -->
+    <line x1="382" y1="314" x2="427" y2="314" class="wire-softblue" marker-end="url(#arr-softblue)"/>
+    <rect id="a-read-box" x="428" y="290" width="108" height="48" rx="5" fill="#F2F6FC" stroke="#9FB2CE" stroke-width="1.2"/>
+    <text x="482" y="310" text-anchor="middle" class="box-title" fill="#1B3D75">State Query</text>
+    <text x="482" y="328.5" text-anchor="middle" class="box-eq" fill="#1B3D75">
+      <tspan class="math-it">o</tspan><tspan class="sub-it" dy="2.2">t</tspan><tspan class="math-rm" dy="-2.2"> = </tspan><tspan class="math-bf">S</tspan><tspan class="sub-it" dy="2.2">t</tspan><tspan class="math-it" dy="-2.2" dx="0.8">q</tspan><tspan class="sub-it" dy="2.2">t</tspan>
+    </text>
+
+    <!-- Output o_t Pill (Soft Sage #F6FBF8 / #7BB096) -->
+    <line x1="536" y1="314" x2="555" y2="314" class="wire-softsage" marker-end="url(#arr-softsage)"/>
+    <rect x="556" y="299" width="42" height="30" rx="4.5" fill="#F6FBF8" stroke="#7BB096" stroke-width="1.2"/>
+    <text x="577" y="318.5" text-anchor="middle" class="box-eq" fill="#1F4736"><tspan class="math-it" style="font-size:16px;">o</tspan><tspan class="sub-it" dy="2.4">t</tspan></text>
+
+    <!-- 5 GDN Feature Chips (Strictly the 3 sdar2-sampler families: Ochre α/β, Cobalt k/q, Sage v!) -->
+    <rect x="122" y="426" width="60" height="25" rx="4" fill="#FAF5EE" stroke="#CBB18B" stroke-width="1.15"/>
+    <text x="152" y="443" text-anchor="middle" class="feat-chip" fill="#5C4020"><tspan class="math-it" style="font-size:14.5px;">α</tspan><tspan class="sub-it" dy="2.2">t</tspan></text>
+    <line x1="152" y1="426" x2="152" y2="341" class="wire-softochre" marker-end="url(#arr-softochre)"/>
+
+    <rect x="200" y="426" width="60" height="25" rx="4" fill="#FAF5EE" stroke="#CBB18B" stroke-width="1.15"/>
+    <text x="230" y="443" text-anchor="middle" class="feat-chip" fill="#5C4020"><tspan class="math-it" style="font-size:14.5px;">β</tspan><tspan class="sub-it" dy="2.2">t</tspan></text>
+    <line x1="230" y1="426" x2="230" y2="407" class="wire-softochre" marker-end="url(#arr-softochre)"/>
+
+    <rect x="272" y="426" width="60" height="25" rx="4" fill="#F2F6FC" stroke="#9FB2CE" stroke-width="1.15"/>
+    <text x="302" y="443" text-anchor="middle" class="feat-chip" fill="#1B3D75"><tspan class="math-it" style="font-size:14.5px;">k</tspan><tspan class="sub-it" dy="2.2">t</tspan></text>
+    <line x1="302" y1="426" x2="302" y2="407" class="wire-softblue" marker-end="url(#arr-softblue)"/>
+
+    <rect x="344" y="426" width="60" height="25" rx="4" fill="#F6FBF8" stroke="#8ABCA3" stroke-width="1.15"/>
+    <text x="374" y="443" text-anchor="middle" class="feat-chip" fill="#1F4736"><tspan class="math-it" style="font-size:14.5px;">v</tspan><tspan class="sub-it" dy="2.2">t</tspan></text>
+    <line x1="374" y1="426" x2="374" y2="407" class="wire-softsage" marker-end="url(#arr-softsage)"/>
+
+    <rect x="452" y="426" width="60" height="25" rx="4" fill="#F2F6FC" stroke="#9FB2CE" stroke-width="1.15"/>
+    <text x="482" y="443" text-anchor="middle" class="feat-chip" fill="#1B3D75"><tspan class="math-it" style="font-size:14.5px;">q</tspan><tspan class="sub-it" dy="2.2">t</tspan></text>
+    <line x1="482" y1="426" x2="482" y2="339" class="wire-softblue" marker-end="url(#arr-softblue)"/>
+
+    <!-- BAND 3: Full Lower-Triangular Causal History Inside State S_t -->
+    <text x="44" y="490" class="band-hdr">3 · Full Causal History Inside State <tspan class="math-bf">S</tspan><tspan class="sub-it" dy="2">t</tspan></text>
+    <rect x="72.0" y="514.0" width="123.0" height="123.0" fill="#FAF9F7" stroke="#C5C9D1" stroke-width="1.1"/>
+      <rect x="92.5" y="514.0" width="20.5" height="20.5" fill="#FAF9F7" stroke="#EAEAE5" stroke-width="0.8"/>
+      <rect x="113.0" y="514.0" width="20.5" height="20.5" fill="#FAF9F7" stroke="#EAEAE5" stroke-width="0.8"/>
+      <rect x="133.5" y="514.0" width="20.5" height="20.5" fill="#FAF9F7" stroke="#EAEAE5" stroke-width="0.8"/>
+      <rect x="154.0" y="514.0" width="20.5" height="20.5" fill="#FAF9F7" stroke="#EAEAE5" stroke-width="0.8"/>
+      <rect x="174.5" y="514.0" width="20.5" height="20.5" fill="#FAF9F7" stroke="#EAEAE5" stroke-width="0.8"/>
+      <rect x="113.0" y="534.5" width="20.5" height="20.5" fill="#FAF9F7" stroke="#EAEAE5" stroke-width="0.8"/>
+      <rect x="133.5" y="534.5" width="20.5" height="20.5" fill="#FAF9F7" stroke="#EAEAE5" stroke-width="0.8"/>
+      <rect x="154.0" y="534.5" width="20.5" height="20.5" fill="#FAF9F7" stroke="#EAEAE5" stroke-width="0.8"/>
+      <rect x="174.5" y="534.5" width="20.5" height="20.5" fill="#FAF9F7" stroke="#EAEAE5" stroke-width="0.8"/>
+      <rect x="133.5" y="555.0" width="20.5" height="20.5" fill="#FAF9F7" stroke="#EAEAE5" stroke-width="0.8"/>
+      <rect x="154.0" y="555.0" width="20.5" height="20.5" fill="#FAF9F7" stroke="#EAEAE5" stroke-width="0.8"/>
+      <rect x="174.5" y="555.0" width="20.5" height="20.5" fill="#FAF9F7" stroke="#EAEAE5" stroke-width="0.8"/>
+      <rect x="154.0" y="575.5" width="20.5" height="20.5" fill="#FAF9F7" stroke="#EAEAE5" stroke-width="0.8"/>
+      <rect x="174.5" y="575.5" width="20.5" height="20.5" fill="#FAF9F7" stroke="#EAEAE5" stroke-width="0.8"/>
+      <rect x="174.5" y="596.0" width="20.5" height="20.5" fill="#FAF9F7" stroke="#EAEAE5" stroke-width="0.8"/>
+      <g id="a-casc-row-0"><text x="67.0" y="527.8" text-anchor="end" class="mat-in-lbl" fill="#4D535D"><tspan class="math-bf" style="font-size:9.8px;">S</tspan><tspan class="sub-rm" dy="1.6" style="font-size:7.8px;">1</tspan></text><rect x="72.0" y="514.0" width="20.5" height="20.5" fill="#5B7FB8" stroke="#FFFFFF" stroke-width="0.85"/><rect id="a-casc-bar-0" x="72.8" y="515.0" width="18.9" height="18.5" rx="2.5" fill="none" stroke="#8C9FB9" stroke-width="0.95"/></g>
+      <line id="a-casc-arr-0" x1="87.0" y1="533.3" x2="87.0" y2="535.7" stroke="#5D78A3" stroke-width="1.1" marker-end="url(#arr-softblue)"/>
+      <g id="a-casc-row-1"><text x="67.0" y="548.3" text-anchor="end" class="mat-in-lbl" fill="#4D535D"><tspan class="math-bf" style="font-size:9.8px;">S</tspan><tspan class="sub-rm" dy="1.6" style="font-size:7.8px;">2</tspan></text><rect x="72.0" y="534.5" width="20.5" height="20.5" fill="#7594C5" stroke="#FFFFFF" stroke-width="0.85"/><rect x="92.5" y="534.5" width="20.5" height="20.5" fill="#5B7FB8" stroke="#FFFFFF" stroke-width="0.85"/><rect id="a-casc-bar-1" x="72.8" y="535.5" width="39.4" height="18.5" rx="2.5" fill="none" stroke="#8C9FB9" stroke-width="0.95"/></g>
+      <line id="a-casc-arr-1" x1="107.5" y1="553.8" x2="107.5" y2="556.2" stroke="#5D78A3" stroke-width="1.1" marker-end="url(#arr-softblue)"/>
+      <g id="a-casc-row-2"><text x="67.0" y="568.8" text-anchor="end" class="mat-in-lbl" fill="#4D535D"><tspan class="math-bf" style="font-size:9.8px;">S</tspan><tspan class="sub-rm" dy="1.6" style="font-size:7.8px;">3</tspan></text><rect x="72.0" y="555.0" width="20.5" height="20.5" fill="#8FA9D2" stroke="#FFFFFF" stroke-width="0.85"/><rect x="92.5" y="555.0" width="20.5" height="20.5" fill="#7594C5" stroke="#FFFFFF" stroke-width="0.85"/><rect x="113.0" y="555.0" width="20.5" height="20.5" fill="#5B7FB8" stroke="#FFFFFF" stroke-width="0.85"/><rect id="a-casc-bar-2" x="72.8" y="556.0" width="59.9" height="18.5" rx="2.5" fill="none" stroke="#8C9FB9" stroke-width="0.95"/></g>
+      <line id="a-casc-arr-2" x1="128.0" y1="574.3" x2="128.0" y2="576.7" stroke="#5D78A3" stroke-width="1.1" marker-end="url(#arr-softblue)"/>
+      <g id="a-casc-row-3"><text x="67.0" y="589.3" text-anchor="end" class="mat-in-lbl" fill="#4D535D"><tspan class="math-bf" style="font-size:9.8px;">S</tspan><tspan class="sub-rm" dy="1.6" style="font-size:7.8px;">4</tspan></text><rect x="72.0" y="575.5" width="20.5" height="20.5" fill="#A9BEDF" stroke="#FFFFFF" stroke-width="0.85"/><rect x="92.5" y="575.5" width="20.5" height="20.5" fill="#8FA9D2" stroke="#FFFFFF" stroke-width="0.85"/><rect x="113.0" y="575.5" width="20.5" height="20.5" fill="#7594C5" stroke="#FFFFFF" stroke-width="0.85"/><rect x="133.5" y="575.5" width="20.5" height="20.5" fill="#5B7FB8" stroke="#FFFFFF" stroke-width="0.85"/><rect id="a-casc-bar-3" x="72.8" y="576.5" width="80.4" height="18.5" rx="2.5" fill="none" stroke="#8C9FB9" stroke-width="0.95"/></g>
+      <line id="a-casc-arr-3" x1="148.5" y1="594.8" x2="148.5" y2="597.2" stroke="#5D78A3" stroke-width="1.1" marker-end="url(#arr-softblue)"/>
+      <g id="a-casc-row-4"><text x="67.0" y="609.8" text-anchor="end" class="mat-in-lbl" fill="#4D535D"><tspan class="math-bf" style="font-size:9.8px;">S</tspan><tspan class="sub-rm" dy="1.6" style="font-size:7.8px;">5</tspan></text><rect x="72.0" y="596.0" width="20.5" height="20.5" fill="#C3D3EC" stroke="#FFFFFF" stroke-width="0.85"/><rect x="92.5" y="596.0" width="20.5" height="20.5" fill="#A9BEDF" stroke="#FFFFFF" stroke-width="0.85"/><rect x="113.0" y="596.0" width="20.5" height="20.5" fill="#8FA9D2" stroke="#FFFFFF" stroke-width="0.85"/><rect x="133.5" y="596.0" width="20.5" height="20.5" fill="#7594C5" stroke="#FFFFFF" stroke-width="0.85"/><rect x="154.0" y="596.0" width="20.5" height="20.5" fill="#5B7FB8" stroke="#FFFFFF" stroke-width="0.85"/><rect id="a-casc-bar-4" x="72.8" y="597.0" width="100.9" height="18.5" rx="2.5" fill="none" stroke="#8C9FB9" stroke-width="0.95"/></g>
+      <line id="a-casc-arr-4" x1="169.0" y1="615.3" x2="169.0" y2="617.7" stroke="#5D78A3" stroke-width="1.1" marker-end="url(#arr-softblue)"/>
+      <g id="a-casc-row-5"><text x="67.0" y="630.3" text-anchor="end" class="mat-in-lbl" fill="#4D535D"><tspan class="math-bf" style="font-size:9.8px;">S</tspan><tspan class="sub-rm" dy="1.6" style="font-size:7.8px;">6</tspan></text><rect x="72.0" y="616.5" width="20.5" height="20.5" fill="#DCE6F7" stroke="#FFFFFF" stroke-width="0.85"/><rect x="92.5" y="616.5" width="20.5" height="20.5" fill="#C3D3EC" stroke="#FFFFFF" stroke-width="0.85"/><rect x="113.0" y="616.5" width="20.5" height="20.5" fill="#A9BEDF" stroke="#FFFFFF" stroke-width="0.85"/><rect x="133.5" y="616.5" width="20.5" height="20.5" fill="#8FA9D2" stroke="#FFFFFF" stroke-width="0.85"/><rect x="154.0" y="616.5" width="20.5" height="20.5" fill="#7594C5" stroke="#FFFFFF" stroke-width="0.85"/><rect x="174.5" y="616.5" width="20.5" height="20.5" fill="#5B7FB8" stroke="#FFFFFF" stroke-width="0.85"/><rect id="a-casc-bar-5" x="72.8" y="617.5" width="121.4" height="18.5" rx="2.5" fill="none" stroke="#26539C" stroke-width="1.45"/></g>
+      <text x="133.5" y="507.0" text-anchor="middle" class="axis-lbl" fill="#555B65">All Past Tokens (<tspan class="math-it" style="font-size:10.8px;">i</tspan> ≤ <tspan class="math-it" style="font-size:10.8px;">t</tspan>)</text>
+      <text transform="translate(48.0,575.5) rotate(-90)" text-anchor="middle" class="axis-lbl" fill="#555B65">Serial State (<tspan class="math-bf" style="font-size:10px;">S</tspan><tspan class="sub-rm" dy="1.6" style="font-size:8px;">1</tspan><tspan dy="-1.6"> → </tspan><tspan class="math-bf" style="font-size:10px;">S</tspan><tspan class="sub-rm" dy="1.6" style="font-size:8px;">6</tspan><tspan dy="-1.6">)</tspan></text>
+
+    <rect x="214" y="514" width="390" height="123" rx="6" fill="#FAF9F7" stroke="#D6D8DC" stroke-width="1.1"/>
+    <text x="230" y="542" class="sum-title" fill="#373C44">Implicit Full-History Memory (<tspan class="math-bf">S</tspan><tspan class="sub-it" dy="2">t</tspan><tspan dy="-2">)</tspan></text>
+    <text x="230" y="574" class="sum-body">• Folds all past tokens (<tspan class="math-it">i</tspan> ≤ <tspan class="math-it">t</tspan>) into a <tspan class="math-it">d</tspan>×<tspan class="math-it">d</tspan> state matrix <tspan class="math-bf">S</tspan><tspan class="sub-it" dy="2">t</tspan></text>
+    <text x="230" y="606" class="sum-body">• Updates <tspan class="math-bf">S</tspan><tspan class="sub-it" dy="2">t</tspan><tspan class="sub-rm">−1</tspan><tspan dy="-2"> → </tspan><tspan class="math-bf">S</tspan><tspan class="sub-it" dy="2">t</tspan><tspan dy="-2"> sequentially via matrix transition </tspan><tspan class="math-bf">A</tspan><tspan class="sub-it" dy="2">t</tspan></text>
+
+    <!-- Transient 60fps Signal Packets on Left (hidden on Final Paper Frame) -->
+    <g id="a-packets" opacity="0">
+      <g id="a-pkt-s-roll" opacity="0">
+        <rect x="-14" y="-8" width="28" height="16" rx="8" fill="#5D78A3" stroke="#FFFFFF" stroke-width="1.2"/>
+        <text id="a-pkt-s-txt" x="0" y="3.1" text-anchor="middle" class="pkt-lbl">S₄</text>
+      </g>
+      <g id="a-pkt-kv-write" opacity="0">
+        <rect x="-20" y="-8" width="40" height="16" rx="8" fill="#3B6E57" stroke="#FFFFFF" stroke-width="1.2"/>
+        <text x="0" y="3.1" text-anchor="middle" class="pkt-lbl">βvkᵀ</text>
+      </g>
+      <circle id="a-pkt-erase" cx="110" cy="314" r="4.1" fill="#9A7344" stroke="#FFFFFF" stroke-width="1.25" opacity="0"/>
+      <circle id="a-pkt-q" cx="482" cy="426" r="4.1" fill="#5D78A3" stroke="#FFFFFF" stroke-width="1.25" opacity="0"/>
+      <circle id="a-pkt-out" cx="536" cy="314" r="4.1" fill="#3B6E57" stroke="#FFFFFF" stroke-width="1.25" opacity="0"/>
+    </g>
+  </g>
+
+  <!-- ======================================================================= -->
+  <!-- PANEL (b): SDAR2 ATTENTION — UNROLLED SLIDING-WINDOW KERNEL (SWA)       -->
+  <!-- ======================================================================= -->
+  <g id="panel-b" transform="translate(0, 16)">
+    <rect x="656" y="72" width="600" height="584" rx="8" class="panel-card"/>
+
+    <!-- BAND 1: Sequence Evolution with Smooth Gliding Sliding Window (W = 4) -->
+    <text x="676" y="99" class="band-hdr" fill="#1B3D75">1 · Sliding-Window Interaction</text>
+    <!-- Exact sdar2-sampler top-right Sage badge (#ECF5F0 / #8CC0A6 / #234B3A)! -->
+    <rect x="1042" y="83" width="196" height="22" rx="4.5" fill="#ECF5F0" stroke="#8CC0A6" stroke-width="1.05"/>
+    <text x="1140" y="97.8" text-anchor="middle" class="sec-kicker" fill="#234B3A">Sliding Window (<tspan class="math-it" style="font-size:12px;">W</tspan> = 4)</text>
+
+    <!-- Sliding Window Frame (Airy #F4F7FC + #26539C border, matching Causal Sampler Head!) -->
+    <rect id="b-sw-frame" x="869" y="118" width="363" height="86" rx="7" fill="#F4F7FC" fill-opacity="0.88" stroke="#26539C" stroke-width="1.65"/>
+    <rect id="b-sw-badge" x="879" y="109" width="106" height="17" rx="4" fill="#26539C"/>
+    <text id="b-sw-badge-txt" x="932" y="121.2" text-anchor="middle" class="sec-kicker" fill="#FFFFFF" style="font-size:9.5px;">Window W = 4</text>
+
+    <!-- Distance-Decayed Pairwise Attention Arcs inside Sliding Window -->
+    <path id="b-arc-d3" d="M 908 168 Q 1041.5 123 1175 167" fill="none" stroke="#96B0D9" stroke-width="1.25" marker-end="url(#arr-blue)"/>
+    <path id="b-arc-d2" d="M 1003 168 Q 1092.5 132 1182 167" fill="none" stroke="#6489C4" stroke-width="1.6" marker-end="url(#arr-blue)"/>
+    <path id="b-arc-d1" d="M 1098 168 Q 1143.5 142 1189 167" fill="none" stroke="#3B67AE" stroke-width="1.95" marker-end="url(#arr-blue)"/>
+    <path id="b-arc-d0" d="M 1198 168 C 1194 149, 1218 149, 1214 167" fill="none" stroke="#26539C" stroke-width="2.15" marker-end="url(#arr-blue)"/>
+
+    <g id="b-seq-col-0" opacity="0.52"><rect id="b-seq-tok-0" x="687.0" y="168" width="62" height="26" rx="4" fill="#F3F3F1" stroke="#9FA6B2" stroke-width="1.05" stroke-dasharray="3,2"/><text id="b-seq-txt-0" x="718.0" y="185.5" text-anchor="middle" class="tok-math" fill="#68707C"><tspan class="math-it">x</tspan><tspan class="sub-rm" dy="2.4">1</tspan></text></g>
+    <g id="b-seq-col-1" opacity="0.52"><rect id="b-seq-tok-1" x="782.0" y="168" width="62" height="26" rx="4" fill="#F3F3F1" stroke="#9FA6B2" stroke-width="1.05" stroke-dasharray="3,2"/><text id="b-seq-txt-1" x="813.0" y="185.5" text-anchor="middle" class="tok-math" fill="#68707C"><tspan class="math-it">x</tspan><tspan class="sub-rm" dy="2.4">2</tspan></text></g>
+    <g id="b-seq-col-2" opacity="1"><rect id="b-seq-tok-2" x="877.0" y="168" width="62" height="26" rx="4" fill="#EBF1FA" stroke="#6D90C6" stroke-width="1.2"/><text id="b-seq-txt-2" x="908.0" y="185.5" text-anchor="middle" class="tok-math" fill="#1B3D75"><tspan class="math-it">x</tspan><tspan class="sub-rm" dy="2.4">3</tspan></text></g>
+    <g id="b-seq-col-3" opacity="1"><rect id="b-seq-tok-3" x="972.0" y="168" width="62" height="26" rx="4" fill="#EBF1FA" stroke="#6D90C6" stroke-width="1.2"/><text id="b-seq-txt-3" x="1003.0" y="185.5" text-anchor="middle" class="tok-math" fill="#1B3D75"><tspan class="math-it">x</tspan><tspan class="sub-rm" dy="2.4">4</tspan></text></g>
+    <g id="b-seq-col-4" opacity="1"><rect id="b-seq-tok-4" x="1067.0" y="168" width="62" height="26" rx="4" fill="#EBF1FA" stroke="#6D90C6" stroke-width="1.2"/><text id="b-seq-txt-4" x="1098.0" y="185.5" text-anchor="middle" class="tok-math" fill="#1B3D75"><tspan class="math-it">x</tspan><tspan class="sub-rm" dy="2.4">5</tspan></text></g>
+    <g id="b-seq-col-5" opacity="1"><rect id="b-seq-tok-5" x="1162.0" y="168" width="62" height="26" rx="4" fill="#DCE6F7" stroke="#26539C" stroke-width="1.55"/><text id="b-seq-txt-5" x="1193.0" y="185.5" text-anchor="middle" class="tok-math" fill="#1B3D75"><tspan class="math-it">x</tspan><tspan class="sub-rm" dy="2.4">6</tspan></text></g>
+
+    <!-- BAND 2: Explicit SWA Kernel (Exact sdar2-sampler Causal Sampler Head Container #F4F7FC / #26539C!) -->
+    <rect x="672" y="232" width="568" height="232" rx="6" fill="#F4F7FC" stroke="#26539C" stroke-width="1.35" stroke-dasharray="5,3"/>
+    <rect x="684" y="222" width="268" height="20" rx="4" fill="#26539C"/>
+    <text x="818" y="236" text-anchor="middle" class="sec-kicker" fill="#FFFFFF">2 · Inside Step <tspan class="math-it" fill="#FFFFFF" style="font-size:12px;">t</tspan>: Explicit SWA Kernel</text>
+
+    <!-- Stage 1: Window Pairwise QK^T (Exact sdar2-sampler Backbone Cobalt #EBF1FA / #26539C!) -->
+    <rect id="b-qk-box" x="688" y="288" width="164" height="60" rx="5" fill="#EBF1FA" stroke="#26539C" stroke-width="1.35"/>
+    <text x="770" y="310" text-anchor="middle" class="box-title" fill="#1B3D75">Window Pairwise QKᵀ</text>
+    <text x="770" y="334" text-anchor="middle" class="box-eq" fill="#1B3D75">
+      <tspan class="math-it" style="font-size:16px;">q</tspan><tspan class="sub-it" dy="2.4">t</tspan><tspan class="math-rm" dy="-6.2" style="font-size:9.8px;">⊤</tspan><tspan class="math-it" style="font-size:16px;" dy="3.8">k</tspan><tspan class="sub-it" dy="2.4">i</tspan>
+    </text>
+    <line x1="852" y1="318" x2="879" y2="318" class="wire-blue" marker-end="url(#arr-blue)"/>
+
+    <!-- Stage 2: Scalar Write Gate & Exponential Decay (Exact sdar2-sampler Ochre #F8F2EA / #B9976B!) -->
+    <rect id="b-decay-box" x="880" y="270" width="174" height="96" rx="5" fill="#F8F2EA" stroke="#B9976B" stroke-width="1.35"/>
+    <text x="967" y="290.5" text-anchor="middle" class="box-title" fill="#5C4020">Scalar Gate &amp; Decay</text>
+    <text x="967" y="311.5" text-anchor="middle" class="box-eq" fill="#5C4020">
+      <tspan class="math-rm">× </tspan><tspan class="math-it" style="font-size:15.2px;">β</tspan><tspan class="sub-it" dy="2.3">i</tspan><tspan class="math-rm" dy="-2.3" dx="1">exp(</tspan><tspan class="math-it">G</tspan><tspan class="sub-it" dy="2.3">t</tspan><tspan class="math-rm" dy="-2.3"> − </tspan><tspan class="math-it">G</tspan><tspan class="sub-it" dy="2.3">i</tspan><tspan class="math-rm" dy="-2.3">)</tspan>
+    </text>
+    <rect x="904" y="320" width="126" height="38" rx="3.5" fill="#FFFFFF" stroke="#D9C3A5" stroke-width="0.95"/>
+    <rect id="b-dbar-0" x="916" y="345" width="16" height="8" rx="1.5" fill="#B5C9E8"/>
+    <rect id="b-dbar-1" x="944" y="339" width="16" height="14" rx="1.5" fill="#7FA0D0"/>
+    <rect id="b-dbar-2" x="972" y="332" width="16" height="21" rx="1.5" fill="#4F77B6"/>
+    <rect id="b-dbar-3" x="1000" y="324" width="16" height="29" rx="1.5" fill="#26539C"/>
+    <line x1="1054" y1="318" x2="1077" y2="318" class="wire-ochre" marker-end="url(#arr-ochre)"/>
+
+    <!-- Stage 3: Window Value Aggregation (Exact sdar2-sampler Sage #ECF5F0 / #3B6E57!) -->
+    <rect id="b-vsum-box" x="1078" y="288" width="98" height="60" rx="5" fill="#ECF5F0" stroke="#3B6E57" stroke-width="1.35"/>
+    <text x="1127" y="310" text-anchor="middle" class="box-title" fill="#1F4736">Window Sum</text>
+    <text x="1127" y="334" text-anchor="middle" class="box-eq" fill="#1F4736">
+      <tspan class="math-rm">∑ </tspan><tspan class="math-it" style="font-size:15.5px;">w</tspan><tspan class="sub-it" dy="2.4">t,i</tspan><tspan class="math-it" style="font-size:15.5px;" dy="-2.4" dx="1">v</tspan><tspan class="sub-it" dy="2.4">i</tspan>
+    </text>
+
+    <!-- Output o_t Pill (Exact sdar2-sampler Accepted Token Pill #ECF5F0 / #3B6E57!) -->
+    <line x1="1176" y1="318" x2="1191" y2="318" class="wire-pine" marker-end="url(#arr-pine)"/>
+    <rect x="1192" y="303" width="40" height="30" rx="4.5" fill="#ECF5F0" stroke="#3B6E57" stroke-width="1.35"/>
+    <text x="1212" y="322.5" text-anchor="middle" class="box-eq" fill="#1F4736"><tspan class="math-it" style="font-size:16px;">o</tspan><tspan class="sub-it" dy="2.4">t</tspan></text>
+
+    <!-- 5 Inherited GDN Feature Chips (Strictly the 3 sdar2-sampler families: Cobalt q/k, Ochre G/β, Sage v!) -->
+    <rect x="698" y="426" width="62" height="25" rx="4" fill="#EBF1FA" stroke="#26539C" stroke-width="1.3"/>
+    <text x="729" y="443" text-anchor="middle" class="feat-chip" fill="#1B3D75"><tspan class="math-it" style="font-size:14.5px;">q</tspan><tspan class="sub-it" dy="2.2">t</tspan></text>
+    <line x1="729" y1="426" x2="729" y2="349" class="wire-blue" marker-end="url(#arr-blue)"/>
+
+    <rect x="774" y="426" width="76" height="25" rx="4" fill="#EBF1FA" stroke="#26539C" stroke-width="1.3"/>
+    <text x="812" y="443" text-anchor="middle" class="feat-chip" fill="#1B3D75"><tspan class="math-it" style="font-size:14.5px;">k</tspan><tspan class="sub-it" dy="2.2" style="font-size:9.6px;">t−W+1:t</tspan></text>
+    <line x1="812" y1="426" x2="812" y2="349" class="wire-blue" marker-end="url(#arr-blue)"/>
+
+    <rect x="872" y="426" width="96" height="25" rx="4" fill="#F4E8D8" stroke="#9A7344" stroke-width="1.3"/>
+    <text x="920" y="443" text-anchor="middle" class="feat-chip" fill="#5C4020"><tspan class="math-it" style="font-size:13.8px;">G</tspan><tspan class="sub-it" dy="2.2" style="font-size:9.5px;">t</tspan><tspan class="math-rm" dy="-2.2" style="font-size:11.6px;"> = ∑ln </tspan><tspan class="math-it" style="font-size:13.8px;">α</tspan><tspan class="sub-it" dy="2.2" style="font-size:9.5px;">j</tspan></text>
+    <line x1="920" y1="426" x2="920" y2="367" class="wire-ochre" marker-end="url(#arr-ochre)"/>
+
+    <rect x="980" y="426" width="76" height="25" rx="4" fill="#F4E8D8" stroke="#9A7344" stroke-width="1.3"/>
+    <text x="1018" y="443" text-anchor="middle" class="feat-chip" fill="#5C4020"><tspan class="math-it" style="font-size:14.5px;">β</tspan><tspan class="sub-it" dy="2.2" style="font-size:9.6px;">t−W+1:t</tspan></text>
+    <line x1="1018" y1="426" x2="1018" y2="367" class="wire-ochre" marker-end="url(#arr-ochre)"/>
+
+    <rect x="1088" y="426" width="76" height="25" rx="4" fill="#ECF5F0" stroke="#3B6E57" stroke-width="1.3"/>
+    <text x="1126" y="443" text-anchor="middle" class="feat-chip" fill="#1F4736"><tspan class="math-it" style="font-size:14.5px;">v</tspan><tspan class="sub-it" dy="2.2" style="font-size:9.6px;">t−W+1:t</tspan></text>
+    <line x1="1126" y1="426" x2="1126" y2="349" class="wire-pine" marker-end="url(#arr-pine)"/>
+
+    <!-- BAND 3: 6x6 Banded Sliding-Window Attention Matrix & Summary -->
+    <text x="676" y="490" class="band-hdr" fill="#1B3D75">3 · Banded Sliding-Window Matrix (<tspan class="math-it" style="font-size:12.5px;">W</tspan> = 4)</text>
+    <rect id="b-mat-0-0" x="698.0" y="514.0" width="20.5" height="20.5" fill="#26539C" stroke="#FFFFFF" stroke-width="0.95"/>
+      <rect id="b-mat-0-1" x="718.5" y="514.0" width="20.5" height="20.5" fill="#FAF9F7" stroke="#EAEAE5" stroke-width="0.95"/>
+      <rect id="b-mat-0-2" x="739.0" y="514.0" width="20.5" height="20.5" fill="#FAF9F7" stroke="#EAEAE5" stroke-width="0.95"/>
+      <rect id="b-mat-0-3" x="759.5" y="514.0" width="20.5" height="20.5" fill="#FAF9F7" stroke="#EAEAE5" stroke-width="0.95"/>
+      <rect id="b-mat-0-4" x="780.0" y="514.0" width="20.5" height="20.5" fill="#FAF9F7" stroke="#EAEAE5" stroke-width="0.95"/>
+      <rect id="b-mat-0-5" x="800.5" y="514.0" width="20.5" height="20.5" fill="#FAF9F7" stroke="#EAEAE5" stroke-width="0.95"/>
+      <rect id="b-mat-1-0" x="698.0" y="534.5" width="20.5" height="20.5" fill="#4F77B6" stroke="#FFFFFF" stroke-width="0.95"/>
+      <rect id="b-mat-1-1" x="718.5" y="534.5" width="20.5" height="20.5" fill="#26539C" stroke="#FFFFFF" stroke-width="0.95"/>
+      <rect id="b-mat-1-2" x="739.0" y="534.5" width="20.5" height="20.5" fill="#FAF9F7" stroke="#EAEAE5" stroke-width="0.95"/>
+      <rect id="b-mat-1-3" x="759.5" y="534.5" width="20.5" height="20.5" fill="#FAF9F7" stroke="#EAEAE5" stroke-width="0.95"/>
+      <rect id="b-mat-1-4" x="780.0" y="534.5" width="20.5" height="20.5" fill="#FAF9F7" stroke="#EAEAE5" stroke-width="0.95"/>
+      <rect id="b-mat-1-5" x="800.5" y="534.5" width="20.5" height="20.5" fill="#FAF9F7" stroke="#EAEAE5" stroke-width="0.95"/>
+      <rect id="b-mat-2-0" x="698.0" y="555.0" width="20.5" height="20.5" fill="#7FA0D0" stroke="#FFFFFF" stroke-width="0.95"/>
+      <rect id="b-mat-2-1" x="718.5" y="555.0" width="20.5" height="20.5" fill="#4F77B6" stroke="#FFFFFF" stroke-width="0.95"/>
+      <rect id="b-mat-2-2" x="739.0" y="555.0" width="20.5" height="20.5" fill="#26539C" stroke="#FFFFFF" stroke-width="0.95"/>
+      <rect id="b-mat-2-3" x="759.5" y="555.0" width="20.5" height="20.5" fill="#FAF9F7" stroke="#EAEAE5" stroke-width="0.95"/>
+      <rect id="b-mat-2-4" x="780.0" y="555.0" width="20.5" height="20.5" fill="#FAF9F7" stroke="#EAEAE5" stroke-width="0.95"/>
+      <rect id="b-mat-2-5" x="800.5" y="555.0" width="20.5" height="20.5" fill="#FAF9F7" stroke="#EAEAE5" stroke-width="0.95"/>
+      <rect id="b-mat-3-0" x="698.0" y="575.5" width="20.5" height="20.5" fill="#B5C9E8" stroke="#FFFFFF" stroke-width="0.95"/>
+      <rect id="b-mat-3-1" x="718.5" y="575.5" width="20.5" height="20.5" fill="#7FA0D0" stroke="#FFFFFF" stroke-width="0.95"/>
+      <rect id="b-mat-3-2" x="739.0" y="575.5" width="20.5" height="20.5" fill="#4F77B6" stroke="#FFFFFF" stroke-width="0.95"/>
+      <rect id="b-mat-3-3" x="759.5" y="575.5" width="20.5" height="20.5" fill="#26539C" stroke="#FFFFFF" stroke-width="0.95"/>
+      <rect id="b-mat-3-4" x="780.0" y="575.5" width="20.5" height="20.5" fill="#FAF9F7" stroke="#EAEAE5" stroke-width="0.95"/>
+      <rect id="b-mat-3-5" x="800.5" y="575.5" width="20.5" height="20.5" fill="#FAF9F7" stroke="#EAEAE5" stroke-width="0.95"/>
+      <rect id="b-mat-4-0" x="698.0" y="596.0" width="20.5" height="20.5" fill="#F3F2EE" stroke="#E2E1DC" stroke-width="0.95"/>
+      <rect id="b-mat-4-1" x="718.5" y="596.0" width="20.5" height="20.5" fill="#B5C9E8" stroke="#FFFFFF" stroke-width="0.95"/>
+      <rect id="b-mat-4-2" x="739.0" y="596.0" width="20.5" height="20.5" fill="#7FA0D0" stroke="#FFFFFF" stroke-width="0.95"/>
+      <rect id="b-mat-4-3" x="759.5" y="596.0" width="20.5" height="20.5" fill="#4F77B6" stroke="#FFFFFF" stroke-width="0.95"/>
+      <rect id="b-mat-4-4" x="780.0" y="596.0" width="20.5" height="20.5" fill="#26539C" stroke="#FFFFFF" stroke-width="0.95"/>
+      <rect id="b-mat-4-5" x="800.5" y="596.0" width="20.5" height="20.5" fill="#FAF9F7" stroke="#EAEAE5" stroke-width="0.95"/>
+      <rect id="b-mat-5-0" x="698.0" y="616.5" width="20.5" height="20.5" fill="#F3F2EE" stroke="#E2E1DC" stroke-width="0.95"/>
+      <rect id="b-mat-5-1" x="718.5" y="616.5" width="20.5" height="20.5" fill="#F3F2EE" stroke="#E2E1DC" stroke-width="0.95"/>
+      <rect id="b-mat-5-2" x="739.0" y="616.5" width="20.5" height="20.5" fill="#B5C9E8" stroke="#FFFFFF" stroke-width="0.95"/>
+      <rect id="b-mat-5-3" x="759.5" y="616.5" width="20.5" height="20.5" fill="#7FA0D0" stroke="#FFFFFF" stroke-width="0.95"/>
+      <rect id="b-mat-5-4" x="780.0" y="616.5" width="20.5" height="20.5" fill="#4F77B6" stroke="#FFFFFF" stroke-width="0.95"/>
+      <rect id="b-mat-5-5" x="800.5" y="616.5" width="20.5" height="20.5" fill="#26539C" stroke="#FFFFFF" stroke-width="0.95"/>
+      <rect x="698.0" y="514.0" width="123.0" height="123.0" fill="none" stroke="#4D535D" stroke-width="1.2"/>
+      <path d="M 698.0 596.0 L 718.5 596.0 L 718.5 616.5 L 739.0 616.5 L 739.0 637.0" fill="none" stroke="#9A7344" stroke-width="1.4" stroke-dasharray="3,2"/>
+      <rect id="b-mat-focus" x="739.0" y="616.5" width="82.0" height="20.5" rx="1.5" fill="none" stroke="#D49B38" stroke-width="1.9"/>
+      <text x="759.5" y="507.0" text-anchor="middle" class="axis-lbl" fill="#1B3D75">Key Position <tspan class="math-it" style="font-size:10.8px;">i</tspan> (1 → 6)</text>
+      <text transform="translate(689.0,575.5) rotate(-90)" text-anchor="middle" class="axis-lbl" fill="#1B3D75">Query Position <tspan class="math-it" style="font-size:10.8px;">t</tspan> (1 → 6)</text>
+
+    <rect x="846" y="514" width="390" height="123" rx="6" fill="#F6FBF8" stroke="#8CC0A6" stroke-width="1.15"/>
+    <text x="862" y="542" class="sum-title" fill="#1F4736">Explicit Sliding-Window Approx. (SWA)</text>
+    <text x="862" y="574" class="sum-body" fill="#373C44">• Approximates [<tspan class="math-bf">A</tspan><tspan class="sub-it" dy="2">t</tspan><tspan dy="-2">⋯</tspan><tspan class="math-bf">A</tspan><tspan class="sub-it" dy="2">i</tspan><tspan class="sub-rm">+1</tspan><tspan dy="-2">] with scalar decay exp(</tspan><tspan class="math-it">G</tspan><tspan class="sub-it" dy="2">t</tspan><tspan dy="-2"> − </tspan><tspan class="math-it">G</tspan><tspan class="sub-it" dy="2">i</tspan><tspan dy="-2">)</tspan></text>
+    <text x="862" y="606" class="sum-body" fill="#373C44">• Truncates beyond window <tspan class="math-it">W</tspan> · reuses GDN weights (0 new params)</text>
+
+    <!-- Transient 60fps Signal Packets on Right (hidden on Final Paper Frame) -->
+    <g id="b-packets" opacity="0">
+      <circle id="b-pkt-arc-1" cx="1098" cy="168" r="4.1" fill="#26539C" stroke="#FFFFFF" stroke-width="1.25" opacity="0"/>
+      <circle id="b-pkt-arc-2" cx="1003" cy="168" r="4.0" fill="#4F77B6" stroke="#FFFFFF" stroke-width="1.25" opacity="0"/>
+      <circle id="b-pkt-qk" cx="770" cy="426" r="4.1" fill="#26539C" stroke="#FFFFFF" stroke-width="1.25" opacity="0"/>
+      <circle id="b-pkt-dg" cx="967" cy="426" r="4.1" fill="#9A7344" stroke="#FFFFFF" stroke-width="1.25" opacity="0"/>
+      <circle id="b-pkt-pipe" cx="852" cy="318" r="4.2" fill="#26539C" stroke="#FFFFFF" stroke-width="1.25" opacity="0"/>
+      <circle id="b-pkt-out" cx="1176" cy="318" r="4.2" fill="#3B6E57" stroke="#FFFFFF" stroke-width="1.25" opacity="0"/>
+    </g>
+  </g>
+
+  <!-- Paper-Style Centered Bottom Subfigure Captions -->
+  <g id="subcaptions">
+    <text x="324" y="698" text-anchor="middle" class="subfig-cap"><tspan font-weight="700">(a)</tspan> Standard Gated DeltaNet (GDN)</text>
+    <text x="956" y="698" text-anchor="middle" class="subfig-cap"><tspan font-weight="700">(b)</tspan> SDAR2 Linear Attention (Sliding-Window Approx.)</text>
+  </g>
+</svg>
+    </div>
+
+    <section class="caption-card" aria-label="Draft paper caption">
+      <strong>Mathematical Approximation from Gated DeltaNet (GDN) to SDAR2 Sliding-Window Attention.</strong>
+      <strong>(a)</strong> Unrolling <em>Standard GDN</em> state recurrence <strong>S</strong><sub><em>t</em></sub> = <strong>A</strong><sub><em>t</em></sub><strong>S</strong><sub><em>t</em>−1</sub> + <em>β</em><sub><em>t</em></sub><em>v</em><sub><em>t</em></sub><em>k</em><sub><em>t</em></sub><sup>⊤</sup> aggregates all past tokens (<em>i</em> ≤ <em>t</em>) through the matrix chain [<strong>A</strong><sub><em>t</em></sub>⋯<strong>A</strong><sub><em>i</em>+1</sub>].
+      <strong>(b)</strong> <em>SDAR2 Linear Attention</em> reuses the pretrained GDN projections (same color families, zero extra parameters), approximates [<strong>A</strong><sub><em>t</em></sub>⋯<strong>A</strong><sub><em>i</em>+1</sub>] ≈ exp(<em>G</em><sub><em>t</em></sub> − <em>G</em><sub><em>i</em></sub>)<strong>I</strong>, and truncates history beyond window width <em>W</em> into an explicit parallelizable Sliding-Window Attention kernel.
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const DURATION = 11000;
+      const FINAL_FRAME_MS = 9800;
+      const TX_A = [86, 181, 276, 371, 466, 561];
+      const TX_B = [718, 813, 908, 1003, 1098, 1193];
+      const MAT_OX = 698;
+      const MAT_OY = 514;
+      const MAT_CELL = 20.5;
+      const DECAY_PAL = ['#26539C', '#4F77B6', '#7FA0D0', '#B5C9E8'];
+
+      const el = (id) => document.getElementById(id);
+      const clamp01 = (v) => (v < 0 ? 0 : (v > 1 ? 1 : v));
+      const prog = (t, t0, t1) => clamp01((t - t0) / (t1 - t0));
+      const easeInOutCubic = (u) => {
+        const x = clamp01(u);
+        return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+      };
+      const easeGentleGlide = (u) => {
+        const x = clamp01(u);
+        return 0.45 * x + 0.55 * 0.5 * (1 - Math.cos(Math.PI * x));
+      };
+      const lerp = (a, b, u) => a + (b - a) * clamp01(u);
+
+      function placeNode(node, x, y, op) {
+        if (op <= 0.01) {
+          node.setAttribute('opacity', '0');
+          return;
+        }
+        if (node.tagName.toLowerCase() === 'circle') {
+          node.setAttribute('cx', x.toFixed(1));
+          node.setAttribute('cy', y.toFixed(1));
+        } else {
+          node.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')');
+        }
+        node.setAttribute('opacity', op.toFixed(2));
+      }
+
+      function placeAlongSegment(node, x1, y1, x2, y2, u) {
+        if (u <= 0 || u >= 1) {
+          node.setAttribute('opacity', '0');
+          return;
+        }
+        const e = easeInOutCubic(u);
+        const fade = u < 0.15 ? (u / 0.15) : (u > 0.85 ? ((1 - u) / 0.15) : 1);
+        placeNode(node, lerp(x1, x2, e), lerp(y1, y2, e), fade);
+      }
+
+      // Update Right Band 1 Sliding Window Frame & 4 Arcs at float index qPos in [0..5]
+      function updateRightSlidingWindow(qFloat) {
+        const qIdx = Math.max(0, Math.min(5, qFloat));
+        const qRound = Math.round(qIdx);
+        const startFloat = Math.max(0, qIdx - 3);
+
+        const xLeft = lerp(TX_B[0], TX_B[5], startFloat / 5) - 39;
+        const xRight = lerp(TX_B[0], TX_B[5], qIdx / 5) + 39;
+        const frameW = Math.max(78, xRight - xLeft);
+
+        const frame = el('b-sw-frame');
+        frame.setAttribute('x', xLeft.toFixed(1));
+        frame.setAttribute('width', frameW.toFixed(1));
+
+        const badge = el('b-sw-badge');
+        const badgeTxt = el('b-sw-badge-txt');
+        badge.setAttribute('x', (xLeft + 10).toFixed(1));
+        badgeTxt.setAttribute('x', (xLeft + 63).toFixed(1));
+
+        for (let i = 0; i < 6; i++) {
+          const dist = qRound - i;
+          const inWin = dist >= 0 && dist < 4;
+          const isQ = i === qRound;
+          const colG = el('b-seq-col-' + i);
+          const tokR = el('b-seq-tok-' + i);
+          const tokTxt = el('b-seq-txt-' + i);
+          colG.setAttribute('opacity', inWin ? '1' : (i < qRound ? '0.52' : '0.38'));
+          tokR.setAttribute('fill', isQ ? '#DCE6F7' : (inWin ? '#EBF1FA' : '#F3F3F1'));
+          tokR.setAttribute('stroke', isQ ? '#26539C' : (inWin ? '#6D90C6' : '#9FA6B2'));
+          tokR.setAttribute('stroke-width', isQ ? '1.55' : (inWin ? '1.2' : '1.05'));
+          if (inWin) {
+            tokR.removeAttribute('stroke-dasharray');
+            tokTxt.setAttribute('fill', '#1B3D75');
+          } else {
+            tokR.setAttribute('stroke-dasharray', '3,2');
+            tokTxt.setAttribute('fill', '#68707C');
+          }
+        }
+
+        const qX = lerp(TX_B[0], TX_B[5], qIdx / 5);
+        const arc0 = el('b-arc-d0');
+        arc0.setAttribute(
+          'd',
+          'M ' + (qX + 5).toFixed(1) + ' 168 C ' + (qX + 1).toFixed(1) + ' 149, ' +
+          (qX + 25).toFixed(1) + ' 149, ' + (qX + 21).toFixed(1) + ' 167'
+        );
+
+        const diffs = [1, 2, 3];
+        const peakYs = [142, 132, 123];
+        const endOffsets = [-4, -11, -18];
+        diffs.forEach((d, k) => {
+          const arcEl = el('b-arc-d' + d);
+          const srcIdx = qIdx - d;
+          if (srcIdx < -0.15) {
+            arcEl.setAttribute('opacity', '0');
+          } else {
+            const clampedSrc = Math.max(0, srcIdx);
+            const sX = lerp(TX_B[0], TX_B[5], clampedSrc / 5);
+            const endX = qX + endOffsets[k];
+            const midX = 0.5 * (sX + endX);
+            const fade = clamp01((srcIdx + 0.15) / 0.45);
+            arcEl.setAttribute('d', 'M ' + sX.toFixed(1) + ' 168 Q ' + midX.toFixed(1) + ' ' + peakYs[k] + ' ' + endX.toFixed(1) + ' 167');
+            arcEl.setAttribute('opacity', fade.toFixed(2));
+          }
+        });
+
+        return qRound;
+      }
+
+      // =====================================================================
+      // MAIN 60-FPS CONTINUOUS CHOREOGRAPHY (t in [0, 11000] ms)
+      // =====================================================================
+      function renderContinuous(t) {
+        const isFinal = t >= 8250;
+        const chip = el('phase-chip');
+
+        if (t < 6200) {
+          chip.innerHTML = 'Right SWA glides Window <em>W</em>=4 &amp; fills band · Left GDN steps <strong>S</strong><sub><em>t</em></sub>…';
+        } else if (t < 8250) {
+          chip.innerHTML = 'Right Banded SWA Complete at <em>x</em><sub>6</sub> (6.2s) · Left GDN finishing serial <strong>S</strong><sub><em>t</em></sub>…';
+        } else {
+          chip.innerHTML = 'Final Frame (Paper Static View): GDN State <strong>S</strong><sub>6</sub> ≈ Banded SWA (<em>W</em>=4)';
+        }
+
+        el('a-packets').setAttribute('opacity', isFinal ? '0' : '1');
+        el('b-packets').setAttribute('opacity', isFinal ? '0' : '1');
+
+        // -------------------------------------------------------------------
+        // RIGHT PANEL (b): Calm Monotonic Sliding-Window Sweep x_1 -> x_6 (350..6150ms)
+        // -------------------------------------------------------------------
+        let qFloatB = 5.0;
+        if (t < 350) {
+          qFloatB = 0.0;
+        } else if (t < 6150) {
+          qFloatB = 5.0 * easeGentleGlide(prog(t, 350, 6150));
+        } else {
+          qFloatB = 5.0;
+        }
+        const qRoundB = updateRightSlidingWindow(qFloatB);
+
+        const matReveal = t < 350 ? 0.2 : (t < 6150 ? (0.5 + 5.6 * easeGentleGlide(prog(t, 350, 6050))) : 6.0);
+        for (let r = 0; r < 6; r++) {
+          for (let c = 0; c < 6; c++) {
+            const cellEl = el('b-mat-' + r + '-' + c);
+            const dist = r - c;
+            if (dist >= 0 && dist < 4) {
+              const active = r <= matReveal;
+              cellEl.setAttribute('fill', active ? DECAY_PAL[dist] : '#EDF1F8');
+            }
+          }
+        }
+        const focusRow = isFinal ? 5 : qRoundB;
+        const winStartCol = Math.max(0, focusRow - 3);
+        const winCols = focusRow - winStartCol + 1;
+        const matFocus = el('b-mat-focus');
+        matFocus.setAttribute('x', (MAT_OX + winStartCol * MAT_CELL).toFixed(1));
+        matFocus.setAttribute('y', (MAT_OY + focusRow * MAT_CELL).toFixed(1));
+        matFocus.setAttribute('width', (winCols * MAT_CELL).toFixed(1));
+
+        if (!isFinal && t >= 350 && t < 6200) {
+          const cyc = ((t - 350) % 1750) / 1750;
+          placeAlongSegment(el('b-pkt-qk'), 770, 426, 770, 349, prog(cyc, 0.0, 0.40));
+          placeAlongSegment(el('b-pkt-dg'), 967, 426, 967, 367, prog(cyc, 0.08, 0.48));
+          placeAlongSegment(el('b-pkt-pipe'), 852, 318, 1077, 318, prog(cyc, 0.30, 0.78));
+          placeAlongSegment(el('b-pkt-out'), 1176, 318, 1192, 318, prog(cyc, 0.68, 0.98));
+
+          const arc1 = el('b-arc-d1');
+          const arc2 = el('b-arc-d2');
+          if (qFloatB >= 0.85 && arc1.getTotalLength() > 2) {
+            const p1 = arc1.getPointAtLength(easeInOutCubic(cyc) * arc1.getTotalLength());
+            placeNode(el('b-pkt-arc-1'), p1.x, p1.y, Math.sin(Math.PI * cyc));
+          } else {
+            el('b-pkt-arc-1').setAttribute('opacity', '0');
+          }
+          if (qFloatB >= 1.85 && arc2.getTotalLength() > 2) {
+            const p2 = arc2.getPointAtLength(easeInOutCubic(cyc) * arc2.getTotalLength());
+            placeNode(el('b-pkt-arc-2'), p2.x, p2.y, Math.sin(Math.PI * cyc));
+          } else {
+            el('b-pkt-arc-2').setAttribute('opacity', '0');
+          }
+
+          const baseH = [8, 14, 21, 29];
+          baseH.forEach((h, bi) => {
+            const pulse = 1 + 0.11 * Math.sin(cyc * Math.PI * 2 - bi * 0.45);
+            const nh = Math.min(32, h * pulse);
+            const bar = el('b-dbar-' + bi);
+            bar.setAttribute('y', (353 - nh).toFixed(1));
+            bar.setAttribute('height', nh.toFixed(1));
+          });
+        } else {
+          ['b-pkt-qk', 'b-pkt-dg', 'b-pkt-pipe', 'b-pkt-out', 'b-pkt-arc-1', 'b-pkt-arc-2'].forEach((id) => {
+            el(id).setAttribute('opacity', '0');
+          });
+          const baseH = [8, 14, 21, 29];
+          baseH.forEach((h, bi) => {
+            const bar = el('b-dbar-' + bi);
+            bar.setAttribute('y', String(353 - h));
+            bar.setAttribute('height', String(h));
+          });
+        }
+
+        // -------------------------------------------------------------------
+        // LEFT PANEL (a): Slow Step-by-Step GDN Recurrence (350..8150ms)
+        // -------------------------------------------------------------------
+        let stepIdxA = 5;
+        let localU = 1.0;
+
+        if (t < 350) {
+          stepIdxA = 0;
+          localU = 0.0;
+        } else if (t < 8150) {
+          const raw = (t - 350) / 1300;
+          stepIdxA = Math.min(5, Math.floor(raw));
+          localU = raw - stepIdxA;
+        } else {
+          stepIdxA = 5;
+          localU = 1.0;
+        }
+
+        let ringX = TX_A[stepIdxA] - 37;
+        if (!isFinal && t >= 350 && t < 8150 && stepIdxA < 5 && localU > 0.78) {
+          const slideU = easeInOutCubic((localU - 0.78) / 0.22);
+          ringX = lerp(TX_A[stepIdxA], TX_A[stepIdxA + 1], slideU) - 37;
+        }
+        el('a-step-ring').setAttribute('x', ringX.toFixed(1));
+
+        for (let i = 0; i < 6; i++) {
+          const reached = isFinal || (t >= 350 && i <= stepIdxA);
+          const isCur = i === stepIdxA;
+          el('a-seq-col-' + i).setAttribute('opacity', reached ? '1' : '0.42');
+          el('a-seq-tok-' + i).setAttribute('fill', isCur ? '#EBF1FA' : '#F3F2EE');
+          el('a-seq-tok-' + i).setAttribute('stroke', isCur ? '#26539C' : '#C5C9D1');
+          el('a-seq-tok-' + i).setAttribute('stroke-width', isCur ? '1.35' : '1.05');
+          el('a-seq-st-' + i).setAttribute('fill', isCur ? '#DCE6F7' : '#F4F7FC');
+          el('a-seq-st-' + i).setAttribute('stroke', isCur ? '#26539C' : '#9FB2CE');
+
+          const cascRow = el('a-casc-row-' + i);
+          const cascBar = el('a-casc-bar-' + i);
+          cascRow.setAttribute('opacity', reached ? '1' : '0.22');
+          cascBar.setAttribute('stroke', isCur ? '#26539C' : '#8C9FB9');
+          cascBar.setAttribute('stroke-width', isCur ? '1.45' : '0.95');
+          if (i < 5) {
+            el('a-casc-arr-' + i).setAttribute('opacity', (isFinal || i < stepIdxA) ? '1' : '0.20');
+          }
+        }
+
+        if (!isFinal && t >= 350 && t < 8150) {
+          placeAlongSegment(el('a-pkt-erase'), 104, 314, 282, 314, prog(localU, 0.02, 0.44));
+          placeAlongSegment(el('a-pkt-kv-write'), 292, 404, 292, 324, prog(localU, 0.05, 0.46));
+          const gridCurr = el('a-grid-curr');
+          if (localU >= 0.40 && localU <= 0.76) {
+            const s = 1 + 0.08 * Math.sin(Math.PI * prog(localU, 0.40, 0.76));
+            gridCurr.setAttribute('transform', 'translate(356 314) scale(' + s.toFixed(3) + ') translate(-356 -314)');
+          } else {
+            gridCurr.removeAttribute('transform');
+          }
+          placeAlongSegment(el('a-pkt-q'), 482, 426, 482, 339, prog(localU, 0.46, 0.78));
+          placeAlongSegment(el('a-pkt-out'), 384, 314, 556, 314, prog(localU, 0.56, 0.94));
+          if (stepIdxA < 5 && localU >= 0.68) {
+            el('a-pkt-s-txt').textContent = 'S' + (stepIdxA + 1);
+            placeAlongSegment(el('a-pkt-s-roll'), TX_A[stepIdxA] + 26, 183.5, TX_A[stepIdxA + 1] - 26, 183.5, prog(localU, 0.68, 0.99));
+          } else {
+            el('a-pkt-s-roll').setAttribute('opacity', '0');
+          }
+        } else {
+          el('a-grid-curr').removeAttribute('transform');
+        }
+      }
+
+      // =====================================================================
+      // 60-FPS PLAYBACK LOOP & VECTOR EXPORT CONTROLS
+      // =====================================================================
+      const embedded = document.documentElement.classList.contains('embedded');
+      let playing = !embedded || !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let visible = !embedded;
+      if (embedded) {
+        const svg = el('sdar2-lin-svg');
+        const narrow = matchMedia('(max-width: 780px)');
+        function arrangePanels() {
+          svg.setAttribute('width', narrow.matches ? '632' : '1280');
+          svg.setAttribute('height', narrow.matches ? '1486' : '714');
+          svg.setAttribute('viewBox', narrow.matches ? '8 0 632 1486' : '0 0 1280 714');
+        }
+        arrangePanels();
+        narrow.addEventListener('change', arrangePanels);
+        new IntersectionObserver(([entry]) => {
+          visible = entry.isIntersecting;
+          syncFrames();
+        }).observe(svg);
+      }
+      let speed = 1.0;
+      let currentMs = 0;
+      let lastTs = null;
+
+      const scrubber = el('scrubber');
+      const timeReadout = el('time-readout');
+      const btnPlay = el('btn-play');
+      const iconPause = el('icon-pause');
+      const iconPlay = el('icon-play');
+
+      function syncPlayUi() {
+        syncFrames();
+        iconPause.style.display = playing ? 'block' : 'none';
+        iconPlay.style.display = playing ? 'none' : 'block';
+      }
+
+      function setTime(ms) {
+        currentMs = ((ms % DURATION) + DURATION) % DURATION;
+        scrubber.value = String(Math.round(currentMs));
+        timeReadout.textContent = (currentMs / 1000).toFixed(2) + 's / 11.0s';
+        renderContinuous(currentMs);
+      }
+
+      let frameId = 0;
+      function syncFrames() {
+        cancelAnimationFrame(frameId);
+        lastTs = null;
+        if (playing && visible && !document.hidden) frameId = requestAnimationFrame(frame);
+      }
+      function frame(ts) {
+        if (lastTs !== null) setTime(currentMs + Math.min(50, ts - lastTs) * speed);
+        lastTs = ts;
+        frameId = requestAnimationFrame(frame);
+      }
+      document.addEventListener('visibilitychange', syncFrames);
+
+      btnPlay.addEventListener('click', () => {
+        playing = !playing;
+        syncPlayUi();
+      });
+
+      scrubber.addEventListener('input', () => {
+        playing = false;
+        syncPlayUi();
+        setTime(Number(scrubber.value));
+      });
+
+      document.querySelectorAll('.speed-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          speed = Number(btn.dataset.speed);
+          document.querySelectorAll('.speed-btn').forEach((b) => {
+            b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+          });
+        });
+      });
+
+      function lockToFinalFrame() {
+        playing = false;
+        syncPlayUi();
+        setTime(FINAL_FRAME_MS);
+      }
+
+      function downloadCurrentSvg(filename) {
+        const svgEl = el('sdar2-lin-svg');
+        const source = '<?xml version="1.0" encoding="UTF-8"?>\n' + svgEl.outerHTML;
+        const blob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      el('btn-lock-final').addEventListener('click', lockToFinalFrame);
+
+      el('btn-svg-cur').addEventListener('click', () => {
+        playing = false;
+        syncPlayUi();
+        const tag = (currentMs / 1000).toFixed(2).replace('.', 'p') + 's';
+        downloadCurrentSvg('sdar2_gdn_to_swa_' + tag + '.svg');
+      });
+
+      el('btn-svg-final').addEventListener('click', () => {
+        lockToFinalFrame();
+        downloadCurrentSvg('sdar2_linear_attn_final.svg');
+      });
+
+      el('btn-pdf').addEventListener('click', () => {
+        lockToFinalFrame();
+        setTimeout(() => window.print(), 60);
+      });
+
+      window.addEventListener('beforeprint', lockToFinalFrame);
+
+      const figFrame = el('figure-frame');
+      const btnFull = el('btn-full');
+      const btnPaper = el('btn-paper');
+
+      btnFull.addEventListener('click', () => {
+        figFrame.classList.remove('paper-width');
+        btnFull.setAttribute('aria-pressed', 'true');
+        btnPaper.setAttribute('aria-pressed', 'false');
+      });
+
+      btnPaper.addEventListener('click', () => {
+        figFrame.classList.add('paper-width');
+        btnPaper.setAttribute('aria-pressed', 'true');
+        btnFull.setAttribute('aria-pressed', 'false');
+      });
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('static') === '1') {
+        lockToFinalFrame();
+      } else {
+        syncPlayUi();
+        setTime(0);
+      }
+    })();
+  </script>
+</body>
+</html>
